@@ -13,7 +13,7 @@ You need Node.js 22.12 or newer, and PostgreSQL 16, either through Docker or you
 ```bash
 npm install
 cp .env.example .env
-docker compose up -d --wait   # starts Postgres on port 5432
+docker compose up -d --wait   # starts Postgres on port 5433, clear of one you may already run
 npm run db:seed               # creates the tables and adds 40 requests
 npm run dev                   # http://localhost:3000
 ```
