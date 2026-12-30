@@ -2,7 +2,7 @@
 
 A returns desk for a small online store. A support agent raises return requests, finds them, reviews them, approves or rejects them, leaves notes and closes them out.
 
-**Live app:** not deployed yet
+**Live app:** https://returndesk-five-livid.vercel.app
 
 Built with Next.js (App Router), React, TypeScript, PostgreSQL and Tailwind CSS.
 
