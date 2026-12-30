@@ -131,7 +131,7 @@ Answers with content put it under `data`, and the list adds `pagination`. Every 
 
 **The server says what is allowed.** Each request comes with `allowedActions`, worked out by the same code that enforces the rules. The interface draws its buttons from that and holds no copy of the rules. The forms do not repeat the validation either: the server's message for each field appears beside it.
 
-**The reference is made from the row's id.** `RET-1001` is a generated column, so it is unique without retries and cannot be sent in. References can be guessed, which matters little here because there is no public access to protect yet.
+**The reference is made from the row's id.** `RET-1001` is a generated column, so it is unique without retries and cannot be sent in. References are easy to guess, so once there is a login, access has to be checked on every request.
 
 **Customer and item details sit on the request.** The brief describes no order system or product catalogue, so there is nothing to link to. In a real store, `order_number` and `item_sku` would become foreign keys.
 
