@@ -31,7 +31,7 @@ const detailsSchema = z.strictObject({
     .int("Quantity must be a whole number.")
     .min(1, "Quantity must be at least 1.")
     .max(999, "Quantity can be at most 999."),
-  reason: z.enum(REASONS, `Reason must be one of: ${REASONS.join(", ")}.`),
+  reason: z.enum(REASONS, `Choose a reason. The accepted values are ${REASONS.join(", ")}.`),
 });
 
 export const createRequestSchema = detailsSchema.extend({

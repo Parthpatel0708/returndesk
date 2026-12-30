@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import * as unknownRoute from "@/app/api/[...path]/route";
+import * as unknownRoute from "@/app/api/[[...path]]/route";
 import * as notesRoute from "@/app/api/requests/[reference]/notes/route";
 import * as requestRoute from "@/app/api/requests/[reference]/route";
 import * as transitionsRoute from "@/app/api/requests/[reference]/transitions/route";

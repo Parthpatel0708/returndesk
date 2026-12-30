@@ -28,7 +28,8 @@ export function parseQuery<Schema extends z.ZodType>(request: Request, schema: S
   const params = Object.fromEntries(new URL(request.url).searchParams);
   const result = schema.safeParse(params);
   if (!result.success) {
-    throw new ApiError(400, "INVALID_QUERY", "Some query parameters are not valid.", describeIssues(result.error));
+    const reasons = result.error.issues.map((issue) => issue.message).join(" ");
+    throw new ApiError(400, "INVALID_QUERY", `The list could not be loaded. ${reasons}`, describeIssues(result.error));
   }
   return result.data;
 }
