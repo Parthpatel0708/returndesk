@@ -44,9 +44,9 @@ export function RequestForm({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-6 border border-line bg-sheet p-4 sm:p-6">
-      <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="label-type mb-3 text-xl">Customer</legend>
+    <form noValidate onSubmit={handleSubmit} className="space-y-8 rounded-2xl bg-sheet p-5 sm:p-8">
+      <fieldset className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+        <legend className="mb-4 font-display text-xl font-semibold">Customer</legend>
         <Field label="Name" errors={errors.customerName}>
           {(props) => <input {...props} name="customerName" defaultValue={initial?.customerName} />}
         </Field>
@@ -57,8 +57,8 @@ export function RequestForm({
           {(props) => <input {...props} name="customerPhone" type="tel" defaultValue={initial?.customerPhone ?? ""} />}
         </Field>
       </fieldset>
-      <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="label-type mb-3 text-xl">Order and item</legend>
+      <fieldset className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+        <legend className="mb-4 font-display text-xl font-semibold">Order and item</legend>
         <Field label="Order number" hint="For example ORD-20410" errors={errors.orderNumber}>
           {(props) => <input {...props} name="orderNumber" defaultValue={initial?.orderNumber} />}
         </Field>
@@ -75,7 +75,7 @@ export function RequestForm({
         </Field>
         <Field label="Reason for return" errors={errors.reason}>
           {(props) => (
-            <select {...props} name="reason" defaultValue={initial?.reason ?? ""}>
+            <select {...props} className={`${props.className} pr-9`} name="reason" defaultValue={initial?.reason ?? ""}>
               <option value="" disabled>
                 Choose a reason
               </option>
@@ -89,7 +89,7 @@ export function RequestForm({
         </Field>
       </fieldset>
       {error && <ErrorMessage error={error} />}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 border-t border-line pt-5">
         <Button type="submit" disabled={isSaving}>
           {isSaving ? "Saving…" : submitLabel}
         </Button>

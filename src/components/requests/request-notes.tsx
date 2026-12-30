@@ -26,14 +26,15 @@ export function RequestNotes({ notes, onAdd }: { notes: Note[]; onAdd: (body: st
   }
 
   return (
-    <section className="border border-line bg-sheet p-4 sm:p-6">
-      <h2 className="label-type mb-3 text-xl">Notes</h2>
+    <section className="rounded-2xl bg-sheet p-5 sm:p-6">
+      <h2 className="mb-4 text-xl">Notes</h2>
       {notes.length === 0 ? (
         <p className="text-ink-soft">No notes yet.</p>
       ) : (
-        <ol className="space-y-4">
+        <ol className="ml-1.5 space-y-5 border-l-2 border-line">
           {notes.map((note) => (
-            <li key={note.id} className="border-l-4 border-tape pl-3">
+            <li key={note.id} className="relative pl-5">
+              <span aria-hidden className="absolute top-1.5 -left-1.75 size-3 rounded-full border-2 border-sheet bg-brand" />
               <p className="wrap-anywhere whitespace-pre-wrap">{note.body}</p>
               <time dateTime={note.createdAt} className="text-sm text-ink-soft">
                 {formatDateTime(note.createdAt)}
@@ -42,7 +43,7 @@ export function RequestNotes({ notes, onAdd }: { notes: Note[]; onAdd: (body: st
           ))}
         </ol>
       )}
-      <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-3">
+      <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-3 border-t border-line pt-5">
         <Field label="Add a note" hint="Notes cannot be changed once added." errors={error?.details.fields?.body}>
           {(props) => <textarea {...props} rows={3} value={body} onChange={(event) => setBody(event.target.value)} />}
         </Field>

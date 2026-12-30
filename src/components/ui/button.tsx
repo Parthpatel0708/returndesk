@@ -2,13 +2,13 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 
 const BASE =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded px-4 font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45";
 
 const VARIANTS = {
-  primary: "bg-courier text-white hover:bg-courier-dark",
-  secondary: "border border-ink-soft bg-sheet hover:bg-desk",
-  danger: "border border-danger bg-sheet text-danger hover:bg-danger-tint",
-  onColor: "bg-tape text-ink hover:bg-white",
+  primary: "bg-brand text-white hover:bg-brand-dark",
+  secondary: "border border-line bg-sheet hover:border-ink-soft",
+  danger: "bg-danger text-white hover:bg-[#8f1c16]",
+  dangerQuiet: "border border-line bg-sheet text-danger hover:border-danger",
 };
 
 type Variant = { variant?: keyof typeof VARIANTS };

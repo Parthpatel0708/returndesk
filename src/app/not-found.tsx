@@ -1,11 +1,13 @@
+import { SearchX } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export default function NotFound() {
   return (
-    <div className="border border-line bg-sheet px-4 py-12 text-center">
-      <h1 className="label-type text-2xl">This page does not exist</h1>
-      <p className="mt-2 mb-6 text-ink-soft">Check the address, or go back to the list of requests.</p>
-      <ButtonLink href="/">See all requests</ButtonLink>
+    <div className="rounded-2xl bg-sheet">
+      <EmptyState icon={SearchX} title="This page does not exist" action={<ButtonLink href="/">See all requests</ButtonLink>}>
+        Check the address, or go back to the list of requests.
+      </EmptyState>
     </div>
   );
 }

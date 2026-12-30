@@ -1,6 +1,7 @@
+import { Search } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { CONTROL } from "@/components/ui/field";
-import { REASON_LABELS, STATUS_LABELS } from "@/constants/return-request";
+import { REASON_LABELS } from "@/constants/return-request";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -17,17 +18,11 @@ type OnChange = (changes: Record<string, string>, history?: "push" | "replace") 
 export function RequestFilters({ params, onChange }: { params: URLSearchParams; onChange: OnChange }) {
   const sort = `${params.get("sort") ?? "createdAt"}:${params.get("order") ?? "desc"}`;
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-[1fr_auto_auto_auto]">
+    <div className="grid grid-cols-2 gap-3 p-4 md:grid-cols-[1fr_auto_auto]">
       <SearchBox
         value={params.get("search") ?? ""}
         // Replaces the address, so Back does not step through every pause in typing.
         onSearch={(search) => onChange({ search }, "replace")}
-      />
-      <Select
-        label="Status"
-        value={params.get("status") ?? ""}
-        options={{ "": "All statuses", ...STATUS_LABELS }}
-        onChange={(status) => onChange({ status })}
       />
       <Select
         label="Reason"
@@ -37,7 +32,6 @@ export function RequestFilters({ params, onChange }: { params: URLSearchParams; 
       />
       <Select
         label="Sort by"
-        className="col-span-2 lg:col-span-1"
         value={sort}
         options={SORT_LABELS}
         onChange={(value) => {
@@ -76,15 +70,16 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (term: string
   }
 
   return (
-    <label className="col-span-2 lg:col-span-1">
-      <span className="mb-1 block text-sm font-medium">Search</span>
+    <label className="relative col-span-2 md:col-span-1">
+      <span className="sr-only">Search</span>
+      <Search aria-hidden className="pointer-events-none absolute top-3 left-3 size-5 text-ink-soft" />
       <input
         ref={input}
         type="search"
         defaultValue={value}
         maxLength={200}
         placeholder="Customer, order or reference"
-        className={CONTROL}
+        className={`${CONTROL} pl-10`}
         onChange={(event) => searchSoon(event.target.value)}
       />
     </label>
@@ -96,24 +91,19 @@ function Select({
   value,
   options,
   onChange,
-  className,
 }: {
   label: string;
   value: string;
   options: Record<string, string>;
   onChange: (value: string) => void;
-  className?: string;
 }) {
   return (
-    <label className={className}>
-      <span className="mb-1 block text-sm font-medium">{label}</span>
-      <select className={CONTROL} value={value} onChange={(event) => onChange(event.target.value)}>
-        {Object.entries(options).map(([option, text]) => (
-          <option key={option} value={option}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
+    <select aria-label={label} className={`${CONTROL} pr-9`} value={value} onChange={(event) => onChange(event.target.value)}>
+      {Object.entries(options).map(([option, text]) => (
+        <option key={option} value={option}>
+          {text}
+        </option>
+      ))}
+    </select>
   );
 }

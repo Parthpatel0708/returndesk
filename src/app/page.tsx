@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { RequestList } from "@/components/requests/request-list";
-import { Loading } from "@/components/ui/loading";
+import { RequestTableSkeleton } from "@/components/requests/request-table";
 
 export default function RequestsPage() {
   return (
     <>
-      <h1 className="label-type mb-4 text-3xl">Return requests</h1>
+      <h1 className="mb-6 text-3xl sm:text-4xl">Return requests</h1>
       {/* The list reads its filters from the address, which is only known in the browser. */}
-      <Suspense fallback={<Loading label="Loading requests" />}>
+      <Suspense fallback={<RequestTableSkeleton />}>
         <RequestList />
       </Suspense>
     </>

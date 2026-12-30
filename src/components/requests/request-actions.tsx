@@ -1,16 +1,12 @@
+import { Archive, Check, Pencil, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { ErrorMessage } from "@/components/ui/error-message";
 import type { Status } from "@/constants/return-request";
+import type { RequestError } from "@/lib/api-client";
 import type { AllowedActions } from "@/types/return-request";
 import { ApproveForm } from "./approve-form";
-
-const TRANSITION_LABELS: Record<Status, string> = {
-  open: "Reopen",
-  in_review: "Start review",
-  approved: "Approve",
-  rejected: "Reject",
-  completed: "Mark as completed",
-};
 
 export type Transition = { to: Status; resolution?: string; refundAmount?: number };
 
@@ -18,101 +14,133 @@ export type Transition = { to: Status; resolution?: string; refundAmount?: numbe
 export function RequestActions({
   allowed,
   isBusy,
+  error,
+  onClearError,
   onTransition,
   onEdit,
   onRemove,
 }: {
   allowed: AllowedActions;
   isBusy: boolean;
+  error: RequestError | null;
+  onClearError: () => void;
   onTransition: (transition: Transition) => void;
   onEdit: () => void;
   onRemove: () => void;
 }) {
-  const [step, setStep] = useState<"choose" | "approve" | "reject" | "remove">("choose");
-  const back = () => setStep("choose");
-
-  if (step === "approve") {
-    return <ApproveForm isBusy={isBusy} onApprove={onTransition} onCancel={back} />;
-  }
-  if (step === "reject") {
-    return (
-      <Confirm
-        question="Reject this request? This is final, and its details can no longer be edited."
-        confirmLabel="Reject request"
-        isBusy={isBusy}
-        onConfirm={() => onTransition({ to: "rejected" })}
-        onCancel={back}
-      />
-    );
-  }
-  if (step === "remove") {
-    return (
-      <Confirm
-        question="Take this request off the desk? It leaves the list and can no longer be opened. The record is kept."
-        confirmLabel="Take off the desk"
-        isBusy={isBusy}
-        onConfirm={onRemove}
-        onCancel={back}
-      />
-    );
-  }
-
+  const [dialog, setDialog] = useState<"approve" | "reject" | "remove" | null>(null);
   const { transitions, edit, remove } = allowed;
-  if (!transitions.length && !edit && !remove) {
-    return <p className="text-ink-soft">This request is closed. You can still add notes.</p>;
+
+  function open(next: "approve" | "reject" | "remove") {
+    onClearError();
+    setDialog(next);
   }
+  function close() {
+    onClearError();
+    setDialog(null);
+  }
+
   return (
-    <div className="flex flex-wrap gap-2">
-      {transitions.map((to) => (
-        <Button
-          key={to}
-          variant={to === "rejected" ? "danger" : "primary"}
-          disabled={isBusy}
-          onClick={() => {
-            if (to === "approved") setStep("approve");
-            else if (to === "rejected") setStep("reject");
-            else onTransition({ to });
-          }}
+    <>
+      <div className="flex flex-wrap gap-2">
+        {transitions.includes("in_review") && (
+          <Button disabled={isBusy} onClick={() => onTransition({ to: "in_review" })}>
+            Start review
+          </Button>
+        )}
+        {transitions.includes("approved") && (
+          <Button disabled={isBusy} onClick={() => open("approve")}>
+            <Check aria-hidden className="size-4.5" />
+            Approve
+          </Button>
+        )}
+        {transitions.includes("rejected") && (
+          <Button variant="dangerQuiet" disabled={isBusy} onClick={() => open("reject")}>
+            <X aria-hidden className="size-4.5" />
+            Reject
+          </Button>
+        )}
+        {transitions.includes("completed") && (
+          <Button disabled={isBusy} onClick={() => onTransition({ to: "completed" })}>
+            <Check aria-hidden className="size-4.5" />
+            Mark as completed
+          </Button>
+        )}
+        {edit && (
+          <Button variant="secondary" disabled={isBusy} onClick={onEdit}>
+            <Pencil aria-hidden className="size-4" />
+            Edit details
+          </Button>
+        )}
+        {remove && (
+          <Button variant="dangerQuiet" disabled={isBusy} onClick={() => open("remove")}>
+            <Archive aria-hidden className="size-4" />
+            Take off the desk
+          </Button>
+        )}
+      </div>
+      {/* An open dialog shows the refusal itself. */}
+      {error && !dialog && (
+        <div className="basis-full">
+          <ErrorMessage error={error} />
+        </div>
+      )}
+
+      {dialog === "approve" && (
+        <Dialog title="Approve this request" description="Choose what the customer gets." onClose={close}>
+          <ApproveForm isBusy={isBusy} error={error} onApprove={onTransition} onCancel={close} />
+        </Dialog>
+      )}
+      {dialog === "reject" && (
+        <Dialog
+          title="Reject this request?"
+          description="This is final. Its details can no longer be edited, but you can still add notes."
+          onClose={close}
         >
-          {TRANSITION_LABELS[to]}
-        </Button>
-      ))}
-      {edit && (
-        <Button variant="secondary" disabled={isBusy} onClick={onEdit}>
-          Edit details
-        </Button>
+          <Confirm
+            label="Reject request"
+            isBusy={isBusy}
+            error={error}
+            onConfirm={() => onTransition({ to: "rejected" })}
+            onCancel={close}
+          />
+        </Dialog>
       )}
-      {remove && (
-        <Button variant="danger" disabled={isBusy} onClick={() => setStep("remove")}>
-          Take off the desk
-        </Button>
+      {dialog === "remove" && (
+        <Dialog
+          title="Take this request off the desk?"
+          description="It leaves the list and can no longer be opened. The record itself is kept."
+          onClose={close}
+        >
+          <Confirm label="Take off the desk" isBusy={isBusy} error={error} onConfirm={onRemove} onCancel={close} />
+        </Dialog>
       )}
-    </div>
+    </>
   );
 }
 
 function Confirm({
-  question,
-  confirmLabel,
+  label,
   isBusy,
+  error,
   onConfirm,
   onCancel,
 }: {
-  question: string;
-  confirmLabel: string;
+  label: string;
   isBusy: boolean;
+  error: RequestError | null;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   return (
-    <div>
-      <p className="mb-3 font-medium">{question}</p>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="danger" disabled={isBusy} onClick={onConfirm}>
-          {confirmLabel}
-        </Button>
+    <div className="space-y-5">
+      {error && <ErrorMessage error={error} />}
+      <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" disabled={isBusy} onClick={onCancel}>
           Cancel
+        </Button>
+        <Button variant="danger" disabled={isBusy} onClick={onConfirm}>
+          {label}
         </Button>
       </div>
     </div>

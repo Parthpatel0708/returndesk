@@ -1,3 +1,4 @@
+import { CircleAlert } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { RequestError } from "@/lib/api-client";
@@ -6,14 +7,17 @@ import type { RequestError } from "@/lib/api-client";
 export function ErrorMessage({ error, children }: { error: RequestError; children?: ReactNode }) {
   const { existingReference } = error.details;
   return (
-    <div role="alert" className="border-l-4 border-danger bg-danger-tint px-4 py-3">
-      <p className="font-medium text-danger">{error.message}</p>
-      {existingReference && (
-        <Link href={`/requests/${existingReference}`} className="mt-1 inline-block font-semibold underline">
-          Open {existingReference}
-        </Link>
-      )}
-      {children && <div className="mt-3 flex flex-wrap gap-2">{children}</div>}
+    <div role="alert" className="flex gap-3 rounded-xl bg-danger-tint px-4 py-3 text-[#7d1a14]">
+      <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-danger" />
+      <div>
+        <p className="font-medium">{error.message}</p>
+        {existingReference && (
+          <Link href={`/requests/${existingReference}`} className="mt-1 inline-block font-semibold underline">
+            Open {existingReference}
+          </Link>
+        )}
+        {children && <div className="mt-3 flex flex-wrap gap-2 text-ink">{children}</div>}
+      </div>
     </div>
   );
 }

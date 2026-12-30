@@ -1,23 +1,23 @@
 "use client";
 
+import { Inbox, SearchX } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { Loading } from "@/components/ui/loading";
 import { useApi } from "@/hooks/use-api";
-import type { Pagination as PaginationInfo, ReturnRequest } from "@/types/return-request";
+import type { RequestPage } from "@/types/return-request";
 import { Pagination } from "./pagination";
 import { RequestFilters } from "./request-filters";
-import { RequestTable } from "./request-table";
+import { RequestTable, RequestTableSkeleton } from "./request-table";
+import { StatusTabs } from "./status-tabs";
 
 /** The address holds the search, filters, sorting and page, and the server does the work. */
 export function RequestList() {
   const params = useSearchParams();
   const query = params.toString();
-  const { data, error, isLoading, reload } = useApi<{ data: ReturnRequest[]; pagination: PaginationInfo }>(
-    `/api/requests${query && `?${query}`}`,
-  );
+  const { data, error, isLoading, reload } = useApi<RequestPage>(`/api/requests${query && `?${query}`}`);
 
   const changeQuery = useCallback((changes: Record<string, string>, history: "push" | "replace" = "push") => {
     // Read from the address, not from this render, so a delayed search keeps newer filters.
@@ -37,36 +37,45 @@ export function RequestList() {
   const isFiltered = ["search", "status", "reason"].some((name) => params.has(name));
 
   return (
-    <div className="space-y-4">
-      <RequestFilters params={params} onChange={changeQuery} />
-      {error && !isLoading && (
-        <ErrorMessage error={error}>
-          <Button variant="secondary" onClick={reload}>
-            Try again
-          </Button>
-          {query && (
-            <Button variant="secondary" onClick={clearFilters}>
-              Clear search and filters
-            </Button>
-          )}
-        </ErrorMessage>
-      )}
-      {!data && isLoading && <Loading label="Loading requests" />}
-      {data && (
-        <div aria-busy={isLoading} className={`space-y-4 transition-opacity ${isLoading ? "opacity-50" : ""}`}>
-          {data.data.length > 0 ? (
-            <RequestTable requests={data.data} />
-          ) : (
-            <EmptyList
-              isPastEnd={data.pagination.total > 0}
-              isFiltered={isFiltered}
-              onClear={clearFilters}
-              onFirstPage={() => changeQuery({})}
-            />
-          )}
-          <Pagination {...data.pagination} onPage={(page) => changeQuery({ page: String(page) })} />
-        </div>
-      )}
+    <div>
+      <StatusTabs
+        current={params.get("status") ?? ""}
+        counts={data?.statusCounts}
+        onChange={(status) => changeQuery({ status })}
+      />
+      <div className="rounded-2xl rounded-tl-none bg-sheet">
+        <RequestFilters params={params} onChange={changeQuery} />
+        {error && !isLoading && (
+          <div className="px-4 pb-4">
+            <ErrorMessage error={error}>
+              <Button variant="secondary" onClick={reload}>
+                Try again
+              </Button>
+              {query && (
+                <Button variant="secondary" onClick={clearFilters}>
+                  Clear search and filters
+                </Button>
+              )}
+            </ErrorMessage>
+          </div>
+        )}
+        {!data && isLoading && <RequestTableSkeleton />}
+        {data && (
+          <div aria-busy={isLoading} className={`transition-opacity ${isLoading ? "opacity-50" : ""}`}>
+            {data.data.length > 0 ? (
+              <RequestTable requests={data.data} />
+            ) : (
+              <EmptyList
+                isPastEnd={data.pagination.total > 0}
+                isFiltered={isFiltered}
+                onClear={clearFilters}
+                onFirstPage={() => changeQuery({})}
+              />
+            )}
+            <Pagination {...data.pagination} onPage={(page) => changeQuery({ page: String(page) })} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -82,19 +91,33 @@ function EmptyList({
   onClear: () => void;
   onFirstPage: () => void;
 }) {
-  let message = "There are no requests on the desk yet.";
-  let action = <ButtonLink href="/requests/new">Raise a request</ButtonLink>;
   if (isPastEnd) {
-    message = "This page is past the end of the list.";
-    action = <Button onClick={onFirstPage}>Go to the first page</Button>;
-  } else if (isFiltered) {
-    message = "No requests match this search and these filters.";
-    action = <Button onClick={onClear}>Clear search and filters</Button>;
+    return (
+      <EmptyState
+        icon={SearchX}
+        title="This page is past the end of the list"
+        action={<Button onClick={onFirstPage}>Go to the first page</Button>}
+      />
+    );
+  }
+  if (isFiltered) {
+    return (
+      <EmptyState
+        icon={SearchX}
+        title="No requests match"
+        action={<Button onClick={onClear}>Clear search and filters</Button>}
+      >
+        Try a different spelling, or widen the status and reason.
+      </EmptyState>
+    );
   }
   return (
-    <div className="border border-line bg-sheet px-4 py-12 text-center">
-      <p className="mb-4 text-lg">{message}</p>
-      {action}
-    </div>
+    <EmptyState
+      icon={Inbox}
+      title="The desk is clear"
+      action={<ButtonLink href="/requests/new">Raise a request</ButtonLink>}
+    >
+      New return requests will appear here.
+    </EmptyState>
   );
 }

@@ -1,16 +1,19 @@
 "use client";
 
+import { ArrowLeft, Mail, Phone, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { Loading } from "@/components/ui/loading";
-import { REASON_LABELS, RESOLUTION_LABELS } from "@/constants/return-request";
+import { Skeleton } from "@/components/ui/skeleton";
+import { REASON_LABELS, RESOLUTION_LABELS, STATUS_LABELS } from "@/constants/return-request";
 import { useApi } from "@/hooks/use-api";
 import { apiFetch, requestPath, RequestError } from "@/lib/api-client";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import type { Note, RequestWithNotes } from "@/types/return-request";
+import { Avatar } from "./avatar";
 import { LifecycleTrack } from "./lifecycle-track";
 import { RequestActions, type Transition } from "./request-actions";
 import { RequestForm } from "./request-form";
@@ -40,7 +43,7 @@ export function RequestDetail({ reference }: { reference: string }) {
       </ErrorMessage>
     );
   }
-  if (!data) return <Loading label="Loading request" />;
+  if (!data) return <RequestDetailSkeleton />;
   const request = data.data;
 
   async function act(action: () => Promise<void>) {
@@ -63,17 +66,20 @@ export function RequestDetail({ reference }: { reference: string }) {
       setData(
         await apiFetch<RequestResponse>(requestPath(reference, "/transitions"), { method: "POST", body }),
       );
+      toast.success(`${request.reference} is now ${STATUS_LABELS[body.to]}`);
     });
 
   const remove = () =>
     act(async () => {
       await apiFetch<void>(requestPath(reference), { method: "DELETE" });
+      toast.success(`${request.reference} taken off the desk`);
       router.push("/");
     });
 
   async function saveDetails(details: Record<string, unknown>) {
     setData(await apiFetch<RequestResponse>(requestPath(reference), { method: "PATCH", body: details }));
     setIsEditing(false);
+    toast.success("Changes saved");
   }
 
   async function addNote(body: string) {
@@ -87,7 +93,7 @@ export function RequestDetail({ reference }: { reference: string }) {
   if (isEditing) {
     return (
       <div className="mx-auto max-w-3xl">
-        <h1 className="label-type mb-4 text-3xl">Edit {request.reference}</h1>
+        <h1 className="mb-6 text-3xl">Edit {request.reference}</h1>
         <RequestForm
           initial={request}
           submitLabel="Save changes"
@@ -109,66 +115,75 @@ export function RequestDetail({ reference }: { reference: string }) {
   }
 
   return (
-    <div className="space-y-4">
-      <Link href="/" className="inline-block py-1 font-medium text-courier underline">
+    <div className="space-y-5">
+      <Link
+        href="/"
+        className="inline-flex min-h-8 items-center gap-1.5 rounded font-medium text-ink-soft hover:text-ink"
+      >
+        <ArrowLeft aria-hidden className="size-4.5" />
         All requests
       </Link>
-      <section className="space-y-5 border border-line bg-sheet p-4 sm:p-6">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="label-type text-4xl">{request.reference}</h1>
-          <StatusBadge status={request.status} />
+      <section className="space-y-6 rounded-2xl bg-sheet p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <h1 className="text-4xl tabular-nums">{request.reference}</h1>
+              <StatusBadge status={request.status} />
+            </div>
+            <p className="mt-1 text-ink-soft">Raised {formatDateTime(request.createdAt)}</p>
+          </div>
+          {/* The key closes an open dialog once the status has changed. */}
+          <RequestActions
+            key={request.status}
+            allowed={request.allowedActions}
+            isBusy={isBusy}
+            error={actionError}
+            onClearError={() => setActionError(null)}
+            onTransition={transition}
+            onEdit={() => {
+              setActionError(null);
+              setIsEditing(true);
+            }}
+            onRemove={remove}
+          />
         </div>
         <LifecycleTrack status={request.status} />
-        {actionError && <ErrorMessage error={actionError} />}
-        {/* The key closes an open confirmation once the status has changed. */}
-        <RequestActions
-          key={request.status}
-          allowed={request.allowedActions}
-          isBusy={isBusy}
-          onTransition={transition}
-          onEdit={() => {
-            setActionError(null);
-            setIsEditing(true);
-          }}
-          onRemove={remove}
-        />
       </section>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <section className="border border-line bg-sheet p-4 sm:p-6">
-          <h2 className="label-type mb-3 text-xl">Details</h2>
-          <dl className="space-y-3">
-            <Detail label="Customer">
-              {request.customerName}
-              <br />
-              <a className="text-courier underline" href={`mailto:${request.customerEmail}`}>
-                {request.customerEmail}
-              </a>
-              {request.customerPhone && (
-                <>
-                  <br />
-                  <a className="text-courier underline" href={`tel:${request.customerPhone}`}>
-                    {request.customerPhone}
-                  </a>
-                </>
+
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
+        <div className="space-y-5">
+          <section className="rounded-2xl bg-sheet p-5 sm:p-6">
+            <h2 className="text-xl wrap-anywhere">{request.itemName}</h2>
+            <dl className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+              <Detail label="Reason">{REASON_LABELS[request.reason]}</Detail>
+              <Detail label="Quantity">{request.quantity}</Detail>
+              <Detail label="Order">{request.orderNumber}</Detail>
+              <Detail label="SKU">{request.itemSku}</Detail>
+              {request.resolution && <Detail label="Resolution">{RESOLUTION_LABELS[request.resolution]}</Detail>}
+              {request.refundAmount !== null && (
+                <Detail label="Refund amount">{formatMoney(request.refundAmount)}</Detail>
               )}
-            </Detail>
-            <Detail label="Order">{request.orderNumber}</Detail>
-            <Detail label="Item">
-              {request.itemName}
-              <br />
-              <span className="text-ink-soft">SKU {request.itemSku}</span>
-            </Detail>
-            <Detail label="Quantity">{request.quantity}</Detail>
-            <Detail label="Reason">{REASON_LABELS[request.reason]}</Detail>
-            {request.resolution && <Detail label="Resolution">{RESOLUTION_LABELS[request.resolution]}</Detail>}
-            {request.refundAmount !== null && (
-              <Detail label="Refund amount">{formatMoney(request.refundAmount)}</Detail>
+              <Detail label="Last changed">{formatDateTime(request.updatedAt)}</Detail>
+            </dl>
+          </section>
+          <RequestNotes notes={request.notes} onAdd={addNote} />
+        </div>
+        <section className="rounded-2xl bg-sheet p-5 max-lg:order-first sm:p-6">
+          <div className="flex items-center gap-3">
+            <Avatar name={request.customerName} />
+            <h2 className="text-xl wrap-anywhere">{request.customerName}</h2>
+          </div>
+          <ul className="mt-3">
+            <ContactLink icon={Mail} href={`mailto:${request.customerEmail}`}>
+              {request.customerEmail}
+            </ContactLink>
+            {request.customerPhone && (
+              <ContactLink icon={Phone} href={`tel:${request.customerPhone}`}>
+                {request.customerPhone}
+              </ContactLink>
             )}
-            <Detail label="Raised">{formatDateTime(request.createdAt)}</Detail>
-            <Detail label="Last changed">{formatDateTime(request.updatedAt)}</Detail>
-          </dl>
+          </ul>
         </section>
-        <RequestNotes notes={request.notes} onAdd={addNote} />
       </div>
     </div>
   );
@@ -176,9 +191,31 @@ export function RequestDetail({ reference }: { reference: string }) {
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[7rem_1fr] gap-3">
-      <dt className="text-ink-soft">{label}</dt>
-      <dd className="wrap-anywhere">{children}</dd>
+    <div>
+      <dt className="text-sm text-ink-soft">{label}</dt>
+      <dd className="font-medium wrap-anywhere tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+function ContactLink({ icon: Icon, href, children }: { icon: LucideIcon; href: string; children: ReactNode }) {
+  return (
+    <li>
+      <a href={href} className="flex min-h-10 items-center gap-2.5 rounded text-brand hover:underline">
+        <Icon aria-hidden className="size-4.5 shrink-0" />
+        <span className="wrap-anywhere">{children}</span>
+      </a>
+    </li>
+  );
+}
+
+function RequestDetailSkeleton() {
+  return (
+    <div role="status" className="space-y-6 rounded-2xl bg-sheet p-6">
+      <span className="sr-only">Loading request</span>
+      <Skeleton className="h-10 w-48" />
+      <Skeleton className="h-7 w-full" />
+      <Skeleton className="h-28 w-full" />
     </div>
   );
 }
