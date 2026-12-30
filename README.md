@@ -1,36 +1,168 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ReturnDesk
 
-## Getting Started
+A returns desk for a small online store. A support agent raises return requests, finds them, reviews them, approves or rejects them, leaves notes and closes them out.
 
-First, run the development server:
+**Live app:** not deployed yet
+
+Built with Next.js (App Router), React, TypeScript, PostgreSQL and Tailwind CSS.
+
+## Run it on your machine
+
+You need Node.js 22.12 or newer, and PostgreSQL 16, either through Docker or your own server.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env
+docker compose up -d --wait   # starts Postgres on port 5432
+npm run db:seed               # creates the tables and adds 40 requests
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Without Docker:** create a database, put its connection string in `DATABASE_URL` in `.env`, and skip the `docker compose` line. The first migration turns on the `pg_trgm` extension, which comes with a normal PostgreSQL install and is available on Neon and Supabase.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the app for development |
+| `npm run build`, then `npm start` | Builds and runs the production version |
+| `npm run db:migrate` | Creates or updates the tables, without adding data |
+| `npm run db:seed` | Runs the migrations, then fills an empty database. It refuses to touch one that already has requests |
+| `npm test` | Runs the tests. They need `TEST_DATABASE_URL`, and they empty that database |
+| `npm run typecheck`, `npm run lint` | Check types and code style |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To start again with the Docker database, run `docker compose down -v`. This deletes all of its data. Then repeat the steps from `docker compose up`.
 
-## Learn More
+| Variable | Used for |
+| --- | --- |
+| `DATABASE_URL` | The app, the migrations and the seed script |
+| `TEST_DATABASE_URL` | The tests only. Docker creates this second database for you |
 
-To learn more about Next.js, take a look at the following resources:
+## How the code is organised
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+db/
+  migrations/          the schema, as plain SQL
+  migrate.mjs          applies migrations that have not run yet
+  seed.mjs             example data
+src/
+  app/                 pages
+  app/api/             route handlers: read the request, call a service, send the answer
+  server/
+    validators/        is the input well formed?
+    services/          what an agent can do, and what belongs in one transaction
+    rules/             is this action legal right now?
+    repositories/      every SQL statement
+    db.ts, http.ts, errors.ts
+  components/          React components
+  hooks/, lib/         fetching and formatting in the browser
+  constants/, types/   names shared by the server and the interface
+tests/                 API tests that run against a real Postgres
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+A call goes route, service, repository. The service asks the rules before it saves anything.
 
-## Deploy on Vercel
+## The business rules
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Rule | Checked in | Also guaranteed by Postgres |
+| --- | --- | --- |
+| 1. Status flow | `TRANSITIONS` in `return-request.rules.ts`, with the row locked | |
+| 2. Approval needs a resolution | `assertResolution` | `resolution_matches_status` and `refund_amount_matches_resolution` |
+| 3. One live request per item | | The partial unique index `one_live_request_per_item` |
+| 4. Locked once decided | `assertEditable`, with the row locked | |
+| 5. Removal | `assertRemovable`, with the row locked | `removed_only_when_open_or_rejected` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## API
+
+| Method and path | What it does | Success |
+| --- | --- | --- |
+| `GET /api/requests` | Lists requests | 200 |
+| `POST /api/requests` | Raises a request | 201 |
+| `GET /api/requests/:reference` | One request, its notes and its `allowedActions` | 200 |
+| `PATCH /api/requests/:reference` | Corrects customer or item details | 200 |
+| `DELETE /api/requests/:reference` | Takes it off the desk | 204 |
+| `POST /api/requests/:reference/transitions` | Moves it to another status | 200 |
+| `POST /api/requests/:reference/notes` | Adds a note | 201 |
+
+The list takes `search`, `status`, `reason`, `sort` (`createdAt`, `updatedAt`, `customerName`, `status`), `order` (`asc`, `desc`), `page` and `pageSize` (up to 100). They all combine.
+
+Values are `open`, `in_review`, `approved`, `rejected`, `completed` for status; `damaged`, `wrong_item`, `size_issue`, `not_as_described`, `changed_mind` for reason; and `refund`, `replacement`, `store_credit` for resolution.
+
+```bash
+curl -X POST localhost:3000/api/requests -H 'Content-Type: application/json' -d '{
+  "customerName": "Asha Rao", "customerEmail": "asha@example.com", "customerPhone": null,
+  "orderNumber": "ORD-1", "itemSku": "SHO-RUN-08", "itemName": "Running shoes",
+  "quantity": 1, "reason": "size_issue"
+}'
+
+# RET-1002 is In Review in the seed data
+curl -X POST localhost:3000/api/requests/RET-1002/transitions -H 'Content-Type: application/json' \
+  -d '{ "to": "approved", "resolution": "refund", "refundAmount": 499.50 }'
+```
+
+Answers with content put it under `data`, and the list adds `pagination`. Every refusal has one shape:
+
+```json
+{
+  "error": {
+    "code": "ILLEGAL_TRANSITION",
+    "message": "A request that is Open cannot move to Completed. From here it can only move to In Review.",
+    "details": { "from": "open", "to": "completed", "allowed": ["in_review"] }
+  }
+}
+```
+
+| Status | Codes | Meaning |
+| --- | --- | --- |
+| 400 | `INVALID_JSON`, `INVALID_QUERY` | The request could not be read |
+| 404 | `REQUEST_NOT_FOUND`, `ROUTE_NOT_FOUND` | Nothing at this address, or it was taken off the desk |
+| 405 | `METHOD_NOT_ALLOWED` | The address exists but does not take this method |
+| 409 | `ILLEGAL_TRANSITION`, `DUPLICATE_LIVE_REQUEST`, `REQUEST_LOCKED`, `REQUEST_NOT_REMOVABLE` | The input is fine, but the current state does not allow it |
+| 422 | `VALIDATION_FAILED`, `RESOLUTION_REQUIRED`, `RESOLUTION_NOT_ALLOWED`, `REFUND_AMOUNT_REQUIRED`, `REFUND_AMOUNT_NOT_ALLOWED` | The input itself is wrong. `details.fields` names each field where that applies |
+| 500, 503 | `INTERNAL_ERROR`, `DATABASE_UNAVAILABLE` | Our fault, not the caller's |
+
+## Design decisions
+
+**Plain SQL instead of an ORM.** The rules depend on a partial unique index, check constraints and row locks. SQL states those directly, and every query is in one file. The cost is that the row types are written by hand.
+
+**Rule 3 is an index, not a lookup.** Looking for an existing request and then inserting leaves a gap in which a second agent can do the same. The index has no gap. The service turns its refusal into a 409 that names the live request.
+
+**Rows are locked while a rule is checked.** Status changes, edits and removals read the row with `SELECT ... FOR UPDATE` in a transaction. If two agents decide the same request at once, the second waits and is then refused, because the request has already moved.
+
+**Transitions are their own endpoint.** Approving carries extra data and has its own rules, so it is not an ordinary field edit. `PATCH` refuses `status` instead of ignoring it.
+
+**The server says what is allowed.** Each request comes with `allowedActions`, worked out by the same code that enforces the rules. The interface draws its buttons from that and holds no copy of the rules. The forms do not repeat the validation either: the server's message for each field appears beside it.
+
+**The reference is made from the row's id.** `RET-1001` is a generated column, so it is unique without retries and cannot be sent in. References can be guessed, which matters little here because there is no public access to protect yet.
+
+**Customer and item details sit on the request.** The brief describes no order system or product catalogue, so there is nothing to link to. In a real store, `order_number` and `item_sku` would become foreign keys.
+
+**Removal sets `removed_at`.** A request keeps its real status, and the queries that read a request leave out removed ones.
+
+**Page numbers use `LIMIT` and `OFFSET`.** Agents need a total and a page number. Offsets slow down on very deep pages, where paging by the last row seen would be better. A trigram index serves the "contains" search, and the id breaks ties so no row appears on two pages.
+
+**The list keeps its state in the address.** Refresh, Back and sharing a filtered list all work. Search waits 300 ms after the last key.
+
+## Assumptions
+
+- There is no login, because the brief does not mention one. Notes therefore have no author.
+- An item is identified by its SKU. Order numbers and SKUs are stored in upper case, so a change of case does not get around rule 3.
+- Rule 3 applies to the order and item, whatever customer details are typed, because an order belongs to one customer.
+- An Open request that was removed no longer counts as live, so the item can be raised again.
+- Rule 3 also applies when an edit changes the order number or SKU.
+- Email is required and phone is optional.
+- Refunds are in Indian rupees, with at most two decimal places. There is no upper check against the item's price, because the app does not know it.
+- A removed request answers 404, the same as one that never existed.
+- Adding a note does not change "Last changed", which covers the details and the status.
+
+## What is not done
+
+- **Login and roles.** Anyone who can open the app can use it.
+- **Status history.** The current status and the last change are stored, but not when each step happened or who took it.
+- **Edit conflicts.** If two agents edit the same open request, the later save wins.
+- **Browser tests.** The API and rules have automated tests. The interface was checked by hand and with a throwaway script that is not in this repository.
+- **Badly encoded addresses.** One such as `/api/requests/%E0%A4%A` is refused by Next.js before it reaches this code, so that answer is not in the JSON error shape.
+
+Next I would add login with a named author on notes, and then a status history table written in the same transaction as each change.
+
+## Time spent
+
+To be filled in before submission.
