@@ -98,7 +98,7 @@ curl -X POST localhost:3000/api/requests/RET-1002/transitions -H 'Content-Type: 
   -d '{ "to": "approved", "resolution": "refund", "refundAmount": 499.50 }'
 ```
 
-Answers with content put it under `data`, and the list adds `pagination`. Every refusal has one shape:
+Answers with content put it under `data`, and the list adds `pagination` and `statusCounts`, the number of matches in each status for the current search and reason. Every refusal has one shape:
 
 ```json
 {
@@ -131,6 +131,8 @@ Answers with content put it under `data`, and the list adds `pagination`. Every 
 
 **The server says what is allowed.** Each request comes with `allowedActions`, worked out by the same code that enforces the rules. The interface draws its buttons from that and holds no copy of the rules. The forms do not repeat the validation either: the server's message for each field appears beside it.
 
+**One query gives the total and the tab counts.** The list counts matches grouped by status, so each tab shows its number, and the total for paging comes from the same rows.
+
 **The reference is made from the row's id.** `RET-1001` is a generated column, so it is unique without retries and cannot be sent in. References are easy to guess, so once there is a login, access has to be checked on every request.
 
 **Customer and item details sit on the request.** The brief describes no order system or product catalogue, so there is nothing to link to. In a real store, `order_number` and `item_sku` would become foreign keys.
@@ -140,6 +142,8 @@ Answers with content put it under `data`, and the list adds `pagination`. Every 
 **Page numbers use `LIMIT` and `OFFSET`.** Agents need a total and a page number. Offsets slow down on very deep pages, where paging by the last row seen would be better. A trigram index serves the "contains" search, and the id breaks ties so no row appears on two pages.
 
 **The list keeps its state in the address.** Refresh, Back and sharing a filtered list all work. Search waits 300 ms after the last key.
+
+**Three small interface libraries.** Radix Dialog handles focus and the Escape key, which are easy to get wrong by hand. Lucide supplies the icons and Sonner the short confirmation messages. The rest of the interface is React and Tailwind. The fonts are Bricolage Grotesque and Figtree, which Next.js downloads at build time and serves itself.
 
 ## Assumptions
 
