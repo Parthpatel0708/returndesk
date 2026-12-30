@@ -1,38 +1,60 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-figtree);
-  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-outfit);
 }
 
 @theme {
-  --color-canvas: #eef3f2;
+  --color-canvas: #f7f7f7;
   --color-sheet: #ffffff;
-  --color-line: #d9e2e1;
-  --color-ink: #10292d;
-  --color-ink-soft: #546a6d;
-  --color-brand: #0b5a5e;
-  --color-brand-dark: #07444a;
-  --color-brand-tint: #dcebea;
-  --color-danger: #b3261e;
-  --color-danger-tint: #fcecea;
+  --color-line: #eaeaea;
+  --color-control: #949494;
+  --color-ink: #131313;
+  --color-ink-soft: #636363;
+  --color-link: #22599e;
 
-  /* One hue for each status, used by its badge, its tab and the progress steps. */
-  --color-open: #c77700;
-  --color-open-tint: #fff0d1;
-  --color-open-ink: #7a4700;
-  --color-in-review: #4a56c9;
-  --color-in-review-tint: #e6e8fc;
-  --color-in-review-ink: #343ea0;
-  --color-approved: #1f8a4c;
-  --color-approved-tint: #dcf4e4;
-  --color-approved-ink: #13612f;
-  --color-rejected: #c4372e;
-  --color-rejected-tint: #fce3e1;
-  --color-rejected-ink: #96221b;
-  --color-completed: #5b6f72;
-  --color-completed-tint: #e5ebeb;
-  --color-completed-ink: #384a4d;
+  /* Yellow marks the main action and the chosen option. Text on it is always ink. */
+  --color-brand: #ffd100;
+  --color-brand-hover: #f0c400;
+  --color-brand-tint: #fffae6;
+
+  --color-danger: #dc3634;
+  --color-danger-strong: #9f130b;
+  --color-danger-tint: #ffe9e8;
+
+  /* One hue for each status, used by its badge and the progress steps. */
+  --color-open: #e07a1f;
+  --color-open-tint: #fbeedd;
+  --color-open-ink: #8a4610;
+  --color-in-review: #307fe2;
+  --color-in-review-tint: #eaf2fc;
+  --color-in-review-ink: #1d4d8a;
+  --color-approved: #159616;
+  --color-approved-tint: #d8ffd9;
+  --color-approved-ink: #075b08;
+  --color-rejected: #dc3634;
+  --color-rejected-tint: #ffe9e8;
+  --color-rejected-ink: #9f130b;
+  --color-completed: #636363;
+  --color-completed-tint: #f0f0f0;
+  --color-completed-ink: #252525;
+
+  --shadow-press: 0 3px 3px 0 rgb(0 0 0 / 0.1);
+
+  --animate-sheet-in: sheet-in 400ms cubic-bezier(0.165, 0.84, 0.44, 1);
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      translate: 0 2rem;
+    }
+  }
+}
+
+/* The width and side margins every page shares. */
+@utility page {
+  margin-inline: auto;
+  max-width: 72rem;
+  padding-inline: 1.25rem;
 }
 
 @layer base {
@@ -42,20 +64,19 @@
   }
   h1,
   h2 {
-    font-family: var(--font-display);
-    font-weight: 650;
-    letter-spacing: -0.015em;
+    font-weight: 600;
+    line-height: 1.15;
     text-wrap: balance;
   }
   select {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23546a6d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23131313' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 0.75rem center;
     background-repeat: no-repeat;
     background-size: 1rem;
   }
   :focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--color-brand) 55%, white);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
 }

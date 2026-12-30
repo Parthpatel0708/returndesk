@@ -44,9 +44,9 @@ export function RequestForm({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-8 rounded-2xl bg-sheet p-5 sm:p-8">
+    <form noValidate onSubmit={handleSubmit} className="space-y-8 rounded-2xl border border-line bg-sheet p-5 sm:p-8">
       <fieldset className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-        <legend className="mb-4 font-display text-xl font-semibold">Customer</legend>
+        <legend className="mb-4 text-xl font-semibold">Customer</legend>
         <Field label="Name" errors={errors.customerName}>
           {(props) => <input {...props} name="customerName" defaultValue={initial?.customerName} />}
         </Field>
@@ -58,7 +58,7 @@ export function RequestForm({
         </Field>
       </fieldset>
       <fieldset className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-        <legend className="mb-4 font-display text-xl font-semibold">Order and item</legend>
+        <legend className="mb-4 text-xl font-semibold">Order and item</legend>
         <Field label="Order number" hint="For example ORD-20410" errors={errors.orderNumber}>
           {(props) => <input {...props} name="orderNumber" defaultValue={initial?.orderNumber} />}
         </Field>

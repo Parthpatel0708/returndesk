@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Mail, Phone, type LucideIcon } from "lucide-react";
+import { RiArrowLeftLine, RiMailLine, RiPhoneLine, type RemixiconComponentType } from "@remixicon/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -24,23 +24,31 @@ type RequestResponse = { data: RequestWithNotes };
 
 export function RequestDetail({ reference }: { reference: string }) {
   const router = useRouter();
-  const { data, error: loadError, isLoading, reload, setData } = useApi<RequestResponse>(requestPath(reference));
+  const {
+    data,
+    error: loadError,
+    isLoading,
+    reload,
+    setData,
+  } = useApi<RequestResponse>(requestPath(reference));
   const [actionError, setActionError] = useState<RequestError | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
   if (loadError && !isLoading) {
     return (
-      <ErrorMessage error={loadError}>
-        {loadError.status !== 404 && (
-          <Button variant="secondary" onClick={reload}>
-            Try again
-          </Button>
-        )}
-        <ButtonLink variant="secondary" href="/">
-          See all requests
-        </ButtonLink>
-      </ErrorMessage>
+      <div className="page py-7">
+        <ErrorMessage error={loadError}>
+          {loadError.status !== 404 && (
+            <Button variant="secondary" onClick={reload}>
+              Try again
+            </Button>
+          )}
+          <ButtonLink variant="secondary" href="/">
+            See all requests
+          </ButtonLink>
+        </ErrorMessage>
+      </div>
     );
   }
   if (!data) return <RequestDetailSkeleton />;
@@ -92,7 +100,7 @@ export function RequestDetail({ reference }: { reference: string }) {
 
   if (isEditing) {
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="page max-w-3xl py-8">
         <h1 className="mb-6 text-3xl">Edit {request.reference}</h1>
         <RequestForm
           initial={request}
@@ -115,15 +123,15 @@ export function RequestDetail({ reference }: { reference: string }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="page space-y-5 py-7">
       <Link
         href="/"
         className="inline-flex min-h-8 items-center gap-1.5 rounded font-medium text-ink-soft hover:text-ink"
       >
-        <ArrowLeft aria-hidden className="size-4.5" />
+        <RiArrowLeftLine aria-hidden className="size-4.5" />
         All requests
       </Link>
-      <section className="space-y-6 rounded-2xl bg-sheet p-5 sm:p-6">
+      <section className="space-y-6 rounded-2xl border border-line bg-sheet p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
           <div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -152,14 +160,16 @@ export function RequestDetail({ reference }: { reference: string }) {
 
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-5">
-          <section className="rounded-2xl bg-sheet p-5 sm:p-6">
+          <section className="rounded-2xl border border-line bg-sheet p-5 sm:p-6">
             <h2 className="text-xl wrap-anywhere">{request.itemName}</h2>
             <dl className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2">
               <Detail label="Reason">{REASON_LABELS[request.reason]}</Detail>
               <Detail label="Quantity">{request.quantity}</Detail>
               <Detail label="Order">{request.orderNumber}</Detail>
               <Detail label="SKU">{request.itemSku}</Detail>
-              {request.resolution && <Detail label="Resolution">{RESOLUTION_LABELS[request.resolution]}</Detail>}
+              {request.resolution && (
+                <Detail label="Resolution">{RESOLUTION_LABELS[request.resolution]}</Detail>
+              )}
               {request.refundAmount !== null && (
                 <Detail label="Refund amount">{formatMoney(request.refundAmount)}</Detail>
               )}
@@ -168,17 +178,17 @@ export function RequestDetail({ reference }: { reference: string }) {
           </section>
           <RequestNotes notes={request.notes} onAdd={addNote} />
         </div>
-        <section className="rounded-2xl bg-sheet p-5 max-lg:order-first sm:p-6">
+        <section className="rounded-2xl border border-line bg-sheet p-5 max-lg:order-first sm:p-6">
           <div className="flex items-center gap-3">
             <Avatar name={request.customerName} />
             <h2 className="text-xl wrap-anywhere">{request.customerName}</h2>
           </div>
           <ul className="mt-3">
-            <ContactLink icon={Mail} href={`mailto:${request.customerEmail}`}>
+            <ContactLink icon={RiMailLine} href={`mailto:${request.customerEmail}`}>
               {request.customerEmail}
             </ContactLink>
             {request.customerPhone && (
-              <ContactLink icon={Phone} href={`tel:${request.customerPhone}`}>
+              <ContactLink icon={RiPhoneLine} href={`tel:${request.customerPhone}`}>
                 {request.customerPhone}
               </ContactLink>
             )}
@@ -198,10 +208,18 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function ContactLink({ icon: Icon, href, children }: { icon: LucideIcon; href: string; children: ReactNode }) {
+function ContactLink({
+  icon: Icon,
+  href,
+  children,
+}: {
+  icon: RemixiconComponentType;
+  href: string;
+  children: ReactNode;
+}) {
   return (
     <li>
-      <a href={href} className="flex min-h-10 items-center gap-2.5 rounded text-brand hover:underline">
+      <a href={href} className="flex min-h-10 items-center gap-2.5 rounded text-link hover:underline">
         <Icon aria-hidden className="size-4.5 shrink-0" />
         <span className="wrap-anywhere">{children}</span>
       </a>
@@ -211,11 +229,13 @@ function ContactLink({ icon: Icon, href, children }: { icon: LucideIcon; href: s
 
 function RequestDetailSkeleton() {
   return (
-    <div role="status" className="space-y-6 rounded-2xl bg-sheet p-6">
-      <span className="sr-only">Loading request</span>
-      <Skeleton className="h-10 w-48" />
-      <Skeleton className="h-7 w-full" />
-      <Skeleton className="h-28 w-full" />
+    <div className="page py-7">
+      <div role="status" className="space-y-6 rounded-2xl border border-line bg-sheet p-6">
+        <span className="sr-only">Loading request</span>
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-7 w-full" />
+        <Skeleton className="h-28 w-full" />
+      </div>
     </div>
   );
 }

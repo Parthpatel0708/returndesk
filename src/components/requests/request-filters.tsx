@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { RiSearchLine } from "@remixicon/react";
 import { useEffect, useRef } from "react";
 import { CONTROL } from "@/components/ui/field";
 import { REASON_LABELS } from "@/constants/return-request";
@@ -72,14 +72,14 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (term: string
   return (
     <label className="relative col-span-2 md:col-span-1">
       <span className="sr-only">Search</span>
-      <Search aria-hidden className="pointer-events-none absolute top-3 left-3 size-5 text-ink-soft" />
+      <RiSearchLine aria-hidden className="pointer-events-none absolute top-3.5 left-3.5 size-5 text-ink-soft" />
       <input
         ref={input}
         type="search"
         defaultValue={value}
         maxLength={200}
         placeholder="Customer, order or reference"
-        className={`${CONTROL} pl-10`}
+        className={`${CONTROL} pl-11`}
         onChange={(event) => searchSoon(event.target.value)}
       />
     </label>

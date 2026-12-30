@@ -17,7 +17,7 @@ export function NewRequest() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="page max-w-3xl py-8">
       <h1 className="mb-1 text-3xl">Raise a request</h1>
       <p className="mb-6 text-ink-soft">The reference number is created when you save.</p>
       <RequestForm

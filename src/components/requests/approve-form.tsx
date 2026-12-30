@@ -1,4 +1,10 @@
-import { Banknote, Gift, RefreshCw, type LucideIcon } from "lucide-react";
+import {
+  RiCheckboxCircleFill,
+  RiGiftLine,
+  RiHandCoinLine,
+  RiRefreshLine,
+  type RemixiconComponentType,
+} from "@remixicon/react";
 import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
@@ -7,7 +13,11 @@ import { RESOLUTION_LABELS, RESOLUTIONS, type Resolution } from "@/constants/ret
 import type { RequestError } from "@/lib/api-client";
 import type { Transition } from "./request-actions";
 
-const ICONS: Record<Resolution, LucideIcon> = { refund: Banknote, replacement: RefreshCw, store_credit: Gift };
+const ICONS: Record<Resolution, RemixiconComponentType> = {
+  refund: RiHandCoinLine,
+  replacement: RiRefreshLine,
+  store_credit: RiGiftLine,
+};
 
 export function ApproveForm({
   isBusy,
@@ -42,7 +52,7 @@ export function ApproveForm({
           return (
             <label
               key={option}
-              className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-line px-1 py-4 text-center text-sm font-semibold hover:border-ink-soft has-checked:border-brand has-checked:bg-brand-tint/60 has-checked:text-brand-dark has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand/60"
+              className="relative flex cursor-pointer flex-col items-center gap-2 rounded-[10px] border border-control px-1 py-4 text-center text-sm font-semibold hover:border-ink has-checked:border-brand has-checked:bg-brand-tint has-checked:ring-1 has-checked:ring-brand has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
             >
               <input
                 type="radio"
@@ -51,6 +61,9 @@ export function ApproveForm({
                 checked={resolution === option}
                 onChange={() => setResolution(option)}
               />
+              {resolution === option && (
+                <RiCheckboxCircleFill aria-hidden className="absolute top-1.5 right-1.5 size-4.5" />
+              )}
               <Icon aria-hidden className="size-6" />
               {RESOLUTION_LABELS[option]}
             </label>

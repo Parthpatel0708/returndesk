@@ -33,7 +33,7 @@ export function RequestTable({ requests }: { requests: ReturnRequest[] }) {
                   {/* The link's ::after covers the row, so the whole row can be clicked. */}
                   <Link
                     href={`/requests/${request.reference}`}
-                    className="font-medium text-brand tabular-nums after:absolute after:inset-0"
+                    className="font-medium text-link tabular-nums after:absolute after:inset-0"
                   >
                     {request.reference}
                   </Link>
@@ -66,7 +66,7 @@ export function RequestTable({ requests }: { requests: ReturnRequest[] }) {
 
 export function RequestTableSkeleton() {
   return (
-    <div role="status" className="rounded-2xl bg-sheet pb-2">
+    <div role="status" className="pb-2">
       <span className="sr-only">Loading requests</span>
       {Array.from({ length: 6 }, (_, index) => (
         <div key={index} className="flex items-center gap-3 border-t border-line px-4 py-3.5 first-of-type:border-t-0">

@@ -1,4 +1,4 @@
-import { CircleAlert } from "lucide-react";
+import { RiErrorWarningLine } from "@remixicon/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { RequestError } from "@/lib/api-client";
@@ -7,8 +7,8 @@ import type { RequestError } from "@/lib/api-client";
 export function ErrorMessage({ error, children }: { error: RequestError; children?: ReactNode }) {
   const { existingReference } = error.details;
   return (
-    <div role="alert" className="flex gap-3 rounded-xl bg-danger-tint px-4 py-3 text-[#7d1a14]">
-      <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-danger" />
+    <div role="alert" className="flex gap-3 rounded-xl bg-danger-tint px-4 py-3 text-danger-strong">
+      <RiErrorWarningLine aria-hidden className="mt-0.5 size-5 shrink-0 text-danger" />
       <div>
         <p className="font-medium">{error.message}</p>
         {existingReference && (

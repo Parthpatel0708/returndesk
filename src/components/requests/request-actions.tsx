@@ -1,4 +1,4 @@
-import { Archive, Check, Pencil, X } from "lucide-react";
+import { RiArchiveLine, RiCheckLine, RiCloseLine, RiPencilLine } from "@remixicon/react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -50,31 +50,31 @@ export function RequestActions({
         )}
         {transitions.includes("approved") && (
           <Button disabled={isBusy} onClick={() => open("approve")}>
-            <Check aria-hidden className="size-4.5" />
+            <RiCheckLine aria-hidden className="size-4.5" />
             Approve
           </Button>
         )}
         {transitions.includes("rejected") && (
           <Button variant="dangerQuiet" disabled={isBusy} onClick={() => open("reject")}>
-            <X aria-hidden className="size-4.5" />
+            <RiCloseLine aria-hidden className="size-4.5" />
             Reject
           </Button>
         )}
         {transitions.includes("completed") && (
           <Button disabled={isBusy} onClick={() => onTransition({ to: "completed" })}>
-            <Check aria-hidden className="size-4.5" />
+            <RiCheckLine aria-hidden className="size-4.5" />
             Mark as completed
           </Button>
         )}
         {edit && (
           <Button variant="secondary" disabled={isBusy} onClick={onEdit}>
-            <Pencil aria-hidden className="size-4" />
+            <RiPencilLine aria-hidden className="size-4" />
             Edit details
           </Button>
         )}
         {remove && (
           <Button variant="dangerQuiet" disabled={isBusy} onClick={() => open("remove")}>
-            <Archive aria-hidden className="size-4" />
+            <RiArchiveLine aria-hidden className="size-4" />
             Take off the desk
           </Button>
         )}
@@ -112,7 +112,13 @@ export function RequestActions({
           description="It leaves the list and can no longer be opened. The record itself is kept."
           onClose={close}
         >
-          <Confirm label="Take off the desk" isBusy={isBusy} error={error} onConfirm={onRemove} onCancel={close} />
+          <Confirm
+            label="Take off the desk"
+            isBusy={isBusy}
+            error={error}
+            onConfirm={onRemove}
+            onCancel={close}
+          />
         </Dialog>
       )}
     </>

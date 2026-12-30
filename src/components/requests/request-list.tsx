@@ -1,6 +1,6 @@
 "use client";
 
-import { Inbox, SearchX } from "lucide-react";
+import { RiFileSearchLine, RiInboxLine } from "@remixicon/react";
 import { useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -37,46 +37,54 @@ export function RequestList() {
   const isFiltered = ["search", "status", "reason"].some((name) => params.has(name));
 
   return (
-    <div>
-      <StatusTabs
-        current={params.get("status") ?? ""}
-        counts={data?.statusCounts}
-        onChange={(status) => changeQuery({ status })}
-      />
-      <div className="rounded-2xl rounded-tl-none bg-sheet">
-        <RequestFilters params={params} onChange={changeQuery} />
-        {error && !isLoading && (
-          <div className="px-4 pb-4">
-            <ErrorMessage error={error}>
-              <Button variant="secondary" onClick={reload}>
-                Try again
-              </Button>
-              {query && (
-                <Button variant="secondary" onClick={clearFilters}>
-                  Clear search and filters
-                </Button>
-              )}
-            </ErrorMessage>
-          </div>
-        )}
-        {!data && isLoading && <RequestTableSkeleton />}
-        {data && (
-          <div aria-busy={isLoading} className={`transition-opacity ${isLoading ? "opacity-50" : ""}`}>
-            {data.data.length > 0 ? (
-              <RequestTable requests={data.data} />
-            ) : (
-              <EmptyList
-                isPastEnd={data.pagination.total > 0}
-                isFiltered={isFiltered}
-                onClear={clearFilters}
-                onFirstPage={() => changeQuery({})}
-              />
-            )}
-            <Pagination {...data.pagination} onPage={(page) => changeQuery({ page: String(page) })} />
-          </div>
-        )}
+    <>
+      <div className="bg-brand">
+        <div className="page pt-8 pb-14 sm:pt-10">
+          <h1 className="mb-5 text-[2rem] sm:text-[2.5rem]">Return requests</h1>
+          <StatusTabs
+            current={params.get("status") ?? ""}
+            counts={data?.statusCounts}
+            onChange={(status) => changeQuery({ status })}
+          />
+        </div>
       </div>
-    </div>
+      {/* Pulled up so the list sits over the edge of the yellow band. */}
+      <div className="page -mt-9 pb-10">
+        <div className="rounded-2xl border border-line bg-sheet">
+          <RequestFilters params={params} onChange={changeQuery} />
+          {error && !isLoading && (
+            <div className="px-4 pb-4">
+              <ErrorMessage error={error}>
+                <Button variant="secondary" onClick={reload}>
+                  Try again
+                </Button>
+                {query && (
+                  <Button variant="secondary" onClick={clearFilters}>
+                    Clear search and filters
+                  </Button>
+                )}
+              </ErrorMessage>
+            </div>
+          )}
+          {!data && isLoading && <RequestTableSkeleton />}
+          {data && (
+            <div aria-busy={isLoading} className={`transition-opacity ${isLoading ? "opacity-50" : ""}`}>
+              {data.data.length > 0 ? (
+                <RequestTable requests={data.data} />
+              ) : (
+                <EmptyList
+                  isPastEnd={data.pagination.total > 0}
+                  isFiltered={isFiltered}
+                  onClear={clearFilters}
+                  onFirstPage={() => changeQuery({})}
+                />
+              )}
+              <Pagination {...data.pagination} onPage={(page) => changeQuery({ page: String(page) })} />
+            </div>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -94,7 +102,7 @@ function EmptyList({
   if (isPastEnd) {
     return (
       <EmptyState
-        icon={SearchX}
+        icon={RiFileSearchLine}
         title="This page is past the end of the list"
         action={<Button onClick={onFirstPage}>Go to the first page</Button>}
       />
@@ -103,7 +111,7 @@ function EmptyList({
   if (isFiltered) {
     return (
       <EmptyState
-        icon={SearchX}
+        icon={RiFileSearchLine}
         title="No requests match"
         action={<Button onClick={onClear}>Clear search and filters</Button>}
       >
@@ -113,7 +121,7 @@ function EmptyList({
   }
   return (
     <EmptyState
-      icon={Inbox}
+      icon={RiInboxLine}
       title="The desk is clear"
       action={<ButtonLink href="/requests/new">Raise a request</ButtonLink>}
     >

@@ -26,7 +26,7 @@ export function RequestNotes({ notes, onAdd }: { notes: Note[]; onAdd: (body: st
   }
 
   return (
-    <section className="rounded-2xl bg-sheet p-5 sm:p-6">
+    <section className="rounded-2xl border border-line bg-sheet p-5 sm:p-6">
       <h2 className="mb-4 text-xl">Notes</h2>
       {notes.length === 0 ? (
         <p className="text-ink-soft">No notes yet.</p>

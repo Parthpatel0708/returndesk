@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 
 export const CONTROL =
-  "min-h-11 w-full rounded-lg border border-[#8b9d9f] bg-sheet px-3 py-2 placeholder:text-ink-soft hover:border-ink-soft aria-invalid:border-danger aria-invalid:bg-danger-tint/50";
+  "min-h-12 w-full rounded-xl border border-control bg-sheet px-3.5 py-2 placeholder:text-ink-soft hover:border-ink aria-invalid:border-danger aria-invalid:bg-danger-tint/50";
 
 type ControlProps = { id: string; className: string; "aria-invalid"?: true; "aria-describedby"?: string };
 
@@ -31,7 +31,7 @@ export function Field({
         "aria-describedby": message ? `${id}-message` : undefined,
       })}
       {message && (
-        <p id={`${id}-message`} className={`mt-1 text-sm ${errors ? "font-medium text-danger" : "text-ink-soft"}`}>
+        <p id={`${id}-message`} className={`mt-1 text-sm ${errors ? "font-medium text-danger-strong" : "text-ink-soft"}`}>
           {message}
         </p>
       )}

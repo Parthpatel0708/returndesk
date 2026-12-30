@@ -1,13 +1,12 @@
-import { PackageOpen, Plus } from "lucide-react";
+import { RiAddLine, RiBox3Line } from "@remixicon/react";
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Figtree } from "next/font/google";
+import { Outfit } from "next/font/google";
 import Link from "next/link";
 import { Toaster } from "sonner";
 import { ButtonLink } from "@/components/ui/button";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
-const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
+const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "ReturnDesk", template: "%s | ReturnDesk" },
@@ -16,24 +15,30 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${figtree.variable} antialiased`}>
+    <html lang="en" className={`${outfit.variable} antialiased`}>
       <body className="min-h-dvh font-sans">
         <header className="bg-sheet">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-            <Link href="/" className="flex items-center gap-2.5 rounded-lg font-display text-xl font-bold tracking-tight">
-              <span className="grid size-9 place-items-center rounded-lg bg-brand text-white">
-                <PackageOpen aria-hidden className="size-5" />
+          <div className="page flex min-h-16 items-center justify-between gap-4 py-2.5">
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 rounded-lg text-xl font-semibold tracking-tight"
+            >
+              <span className="grid size-9 place-items-center rounded-lg bg-brand text-ink">
+                <RiBox3Line aria-hidden className="size-5" />
               </span>
               ReturnDesk
             </Link>
-            <ButtonLink href="/requests/new">
-              <Plus aria-hidden className="size-4.5" />
+            <ButtonLink href="/requests/new" variant="ink">
+              <RiAddLine aria-hidden className="size-4.5" />
               Raise a request
             </ButtonLink>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-9">{children}</main>
-        <Toaster position="bottom-center" toastOptions={{ style: { fontFamily: "var(--font-figtree)", fontSize: 15 } }} />
+        <main>{children}</main>
+        <Toaster
+          position="bottom-center"
+          toastOptions={{ style: { fontFamily: "var(--font-outfit)", fontSize: 15 } }}
+        />
       </body>
     </html>
   );

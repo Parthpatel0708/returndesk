@@ -5,7 +5,7 @@ export function Avatar({ name }: { name: string }) {
   return (
     <span
       aria-hidden
-      className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-brand uppercase"
+      className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-ink uppercase"
     >
       {initials}
     </span>

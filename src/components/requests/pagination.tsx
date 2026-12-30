@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
 import type { Pagination as PaginationInfo } from "@/types/return-request";
 
@@ -22,12 +22,12 @@ export function Pagination({
       </p>
       <div className="flex gap-2">
         <Button variant="secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-          <ChevronLeft aria-hidden className="size-4.5" />
+          <RiArrowLeftSLine aria-hidden className="size-4.5" />
           Previous
         </Button>
         <Button variant="secondary" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>
           Next
-          <ChevronRight aria-hidden className="size-4.5" />
+          <RiArrowRightSLine aria-hidden className="size-4.5" />
         </Button>
       </div>
     </nav>

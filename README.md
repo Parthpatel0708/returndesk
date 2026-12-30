@@ -143,7 +143,9 @@ Answers with content put it under `data`, and the list adds `pagination` and `st
 
 **The list keeps its state in the address.** Refresh, Back and sharing a filtered list all work. Search waits 300 ms after the last key.
 
-**Three small interface libraries.** Radix Dialog handles focus and the Escape key, which are easy to get wrong by hand. Lucide supplies the icons and Sonner the short confirmation messages. The rest of the interface is React and Tailwind. The fonts are Bricolage Grotesque and Figtree, which Next.js downloads at build time and serves itself.
+**Three small interface libraries.** Radix Dialog handles focus and the Escape key, which are easy to get wrong by hand. Remix Icon supplies the icons and Sonner the short confirmation messages. The rest of the interface is React and Tailwind.
+
+**The look takes its cues from myfrido.com.** ReturnDesk is its own product with its own name, but it uses the same open-source typeface, Outfit, and similar yellow, corner and button styles, set as colour names in `globals.css`. Secondary text and links are darker than on the store so that they pass WCAG AA contrast. Next.js downloads the font at build time and serves it itself.
 
 ## Assumptions
 
