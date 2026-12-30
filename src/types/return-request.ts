@@ -45,3 +45,12 @@ export type Pagination = {
   total: number;
   totalPages: number;
 };
+
+export type StatusCounts = Record<Status, number>;
+
+export type RequestPage<Timestamp = string> = {
+  data: ReturnRequest<Timestamp>[];
+  pagination: Pagination;
+  /** Matches for the current search and reason in every status, whichever status is chosen. */
+  statusCounts: StatusCounts;
+};

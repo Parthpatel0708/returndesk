@@ -16,21 +16,35 @@ import type {
   TransitionInput,
   UpdateRequestInput,
 } from "@/server/validators/return-request.validator";
-import type { Note, Pagination, RequestDetails, RequestWithNotes, ReturnRequest } from "@/types/return-request";
+import type {
+  Note,
+  RequestDetails,
+  RequestPage,
+  RequestWithNotes,
+  ReturnRequest,
+  StatusCounts,
+} from "@/types/return-request";
 
 // What an agent can do. Each function finds the request, has the rules checked, and saves.
 
-export async function listRequests(
-  query: ListQuery,
-): Promise<{ data: ReturnRequest<Date>[]; pagination: Pagination }> {
-  const [rows, total] = await Promise.all([
+export async function listRequests(query: ListQuery): Promise<RequestPage<Date>> {
+  const { search, status, reason, page, pageSize } = query;
+  const [rows, counts] = await Promise.all([
     repository.findRequests(getPool(), query),
-    repository.countRequests(getPool(), query),
+    // Counted without the status filter, so each status tab can show what it would hold.
+    repository.countRequestsByStatus(getPool(), { search, reason }),
   ]);
-  const { page, pageSize } = query;
+
+  const statusCounts: StatusCounts = { open: 0, in_review: 0, approved: 0, rejected: 0, completed: 0 };
+  for (const row of counts) statusCounts[row.status] = row.count;
+  const total = status
+    ? statusCounts[status]
+    : Object.values(statusCounts).reduce((sum, count) => sum + count, 0);
+
   return {
     data: rows.map(withoutId),
     pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
+    statusCounts,
   };
 }
 

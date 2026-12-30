@@ -267,6 +267,13 @@ describe("finding a request", () => {
     expect((await (await list(filters)).json()).pagination).toEqual({ page: 1, pageSize: 1, total: 2, totalPages: 2 });
   });
 
+  it("counts every status for the search and reason, whichever status is chosen", async () => {
+    // Asha 3 and 6 are the two that are not damaged.
+    const { statusCounts, pagination } = await (await list("?search=asha&reason=damaged&status=open")).json();
+    expect(statusCounts).toEqual({ open: 2, in_review: 2, approved: 0, rejected: 0, completed: 0 });
+    expect(pagination.total).toBe(2);
+  });
+
   it("finds by order, email and reference", async () => {
     expect(await orders("?search=ord-12")).toEqual(["ORD-12"]);
     expect(await orders("?search=PERSON7@")).toEqual(["ORD-7"]);

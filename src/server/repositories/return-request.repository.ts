@@ -57,13 +57,17 @@ export async function findRequests(db: Database, query: ListQuery): Promise<Requ
   return rows;
 }
 
-export async function countRequests(db: Database, filters: ListFilters): Promise<number> {
+/** How many requests match in each status. Statuses with none are left out. */
+export async function countRequestsByStatus(
+  db: Database,
+  filters: Omit<ListFilters, "status">,
+): Promise<{ status: Status; count: number }[]> {
   const { where, values } = buildWhere(filters);
-  const { rows } = await db.query<{ total: number }>(
-    `SELECT count(*)::int AS total FROM return_requests WHERE ${where}`,
+  const { rows } = await db.query<{ status: Status; count: number }>(
+    `SELECT status, count(*)::int AS count FROM return_requests WHERE ${where} GROUP BY status`,
     values,
   );
-  return rows[0].total;
+  return rows;
 }
 
 export async function findRequestByReference(
@@ -174,7 +178,7 @@ export async function insertNote(db: Database, requestId: number, body: string):
   return rows[0];
 }
 
-/** Builds the condition shared by the page of rows and the total, so the two always agree. */
+/** Builds the condition shared by the page of rows and the counts, so the two always agree. */
 function buildWhere({ search, status, reason }: ListFilters) {
   const conditions = ["removed_at IS NULL"];
   const values: unknown[] = [];
