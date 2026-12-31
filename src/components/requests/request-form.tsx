@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { Field } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import { REASON_LABELS, STATUS_LABELS } from "@/constants/return-request";
 import { apiFetch, type RequestError } from "@/lib/api-client";
 import type { ReturnRequest } from "@/types/return-request";
@@ -29,6 +30,7 @@ export function RequestForm({
   const [error, setError] = useState<RequestError | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [liveRequest, setLiveRequest] = useState<ReturnRequest | null>(null);
+  const [reason, setReason] = useState<string>(initial?.reason ?? "");
   const [isDiscarding, setIsDiscarding] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const untouched = useRef("");
@@ -101,16 +103,17 @@ export function RequestForm({
         </Field>
         <Field label="Reason for return" errors={errors.reason}>
           {(props) => (
-            <select {...props} className={`${props.className} pr-9`} name="reason" defaultValue={initial?.reason ?? ""}>
-              <option value="" disabled>
-                Choose a reason
-              </option>
-              {Object.entries(REASON_LABELS).map(([reason, label]) => (
-                <option key={reason} value={reason}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <>
+              <Select
+                {...props}
+                value={reason}
+                options={REASON_LABELS}
+                placeholder="Choose a reason"
+                onChange={setReason}
+              />
+              {/* Puts the choice in the form's data with the other fields. */}
+              <input type="hidden" name="reason" value={reason} />
+            </>
           )}
         </Field>
       </fieldset>

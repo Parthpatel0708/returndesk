@@ -1,9 +1,13 @@
 import { RiSearchLine, RiTimeLine } from "@remixicon/react";
 import { useEffect, useRef } from "react";
 import { CONTROL } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import { REASON_LABELS, WAITING_LIMIT_DAYS } from "@/constants/return-request";
 
 const SEARCH_DELAY_MS = 300;
+
+// The dropdown reserves the empty value for "nothing chosen", so "no filter" needs a name.
+const ANY_REASON = "any";
 
 const SORT_LABELS = {
   "createdAt:desc": "Newest first",
@@ -21,7 +25,7 @@ export function RequestFilters({ params, onChange }: { params: URLSearchParams; 
   const sort = `${params.get("sort") ?? "createdAt"}:${params.get("order") ?? "desc"}`;
   const isWaitingOnly = params.has("waitingOverDays");
   return (
-    <div className="grid grid-cols-2 gap-2 px-4 py-4 xl:gap-3 xl:px-6 lg:grid-cols-[1fr_auto_auto_auto]">
+    <div className="grid grid-cols-2 gap-2 px-4 py-4 xl:gap-3 xl:px-6 lg:grid-cols-[1fr_auto_11rem_11.5rem]">
       <SearchBox
         value={params.get("search") ?? ""}
         // Replaces the address, so Back does not step through every pause in typing.
@@ -37,13 +41,13 @@ export function RequestFilters({ params, onChange }: { params: URLSearchParams; 
         Waiting over {WAITING_LIMIT_DAYS} days
       </button>
       <Select
-        label="Reason"
-        value={params.get("reason") ?? ""}
-        options={{ "": "All reasons", ...REASON_LABELS }}
-        onChange={(reason) => onChange({ reason })}
+        aria-label="Reason"
+        value={params.get("reason") ?? ANY_REASON}
+        options={{ [ANY_REASON]: "All reasons", ...REASON_LABELS }}
+        onChange={(reason) => onChange({ reason: reason === ANY_REASON ? "" : reason })}
       />
       <Select
-        label="Sort by"
+        aria-label="Sort by"
         value={sort}
         options={SORT_LABELS}
         onChange={(value) => {
@@ -95,27 +99,5 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (term: string
         onChange={(event) => searchSoon(event.target.value)}
       />
     </label>
-  );
-}
-
-function Select({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: Record<string, string>;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <select aria-label={label} className={`${CONTROL} pr-9`} value={value} onChange={(event) => onChange(event.target.value)}>
-      {Object.entries(options).map(([option, text]) => (
-        <option key={option} value={option}>
-          {text}
-        </option>
-      ))}
-    </select>
   );
 }
