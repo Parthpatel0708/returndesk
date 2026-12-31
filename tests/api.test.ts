@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import * as unknownRoute from "@/app/api/[[...path]]/route";
+import * as dashboardRoute from "@/app/api/dashboard/route";
 import * as notesRoute from "@/app/api/requests/[reference]/notes/route";
 import * as requestRoute from "@/app/api/requests/[reference]/route";
 import * as transitionsRoute from "@/app/api/requests/[reference]/transitions/route";
@@ -353,6 +354,38 @@ describe("checking for a live request before saving", () => {
 
   it("needs both the order and the item", async () => {
     await expectError(await findLive("orderNumber=ORD-1"), 400, "INVALID_QUERY");
+  });
+});
+
+describe("dashboard", () => {
+  const dashboard = async () => (await (await dashboardRoute.GET(send("GET"), undefined)).json()).data;
+
+  it("is all zeros when the desk is empty", async () => {
+    expect(await dashboard()).toMatchObject({
+      total: 0,
+      waiting: { upTo3Days: 0, upTo7Days: 0, upTo14Days: 0, over14Days: 0 },
+      refunds: { toPay: 0, paid: 0 },
+      longestWaiting: [],
+    });
+  });
+
+  it("adds up what is on the desk and leaves out removed requests", async () => {
+    const old = await createIn("in_review", { itemSku: "A", reason: "damaged" });
+    await getPool().query("UPDATE return_requests SET created_at = now() - interval '8 days' WHERE reference = $1", [old]);
+    await createIn("approved", { itemSku: "B" });
+    await createIn("completed", { itemSku: "C" });
+    await createIn("rejected", { itemSku: "D" });
+    await remove(await createIn("open", { itemSku: "E" }));
+
+    const data = await dashboard();
+    expect(data).toMatchObject({
+      total: 4,
+      waiting: { upTo3Days: 1, upTo7Days: 0, upTo14Days: 1, over14Days: 0 },
+      refunds: { toPay: 499.5, paid: 499.5 },
+      reasons: { damaged: 1, size_issue: 3, wrong_item: 0 },
+      resolutions: { refund: 2, replacement: 0, store_credit: 0 },
+    });
+    expect(data.longestWaiting.map((row: { reference: string }) => row.reference)).toEqual([old]);
   });
 });
 
