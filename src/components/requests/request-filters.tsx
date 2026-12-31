@@ -1,7 +1,7 @@
-import { RiSearchLine } from "@remixicon/react";
+import { RiSearchLine, RiTimeLine } from "@remixicon/react";
 import { useEffect, useRef } from "react";
 import { CONTROL } from "@/components/ui/field";
-import { REASON_LABELS } from "@/constants/return-request";
+import { REASON_LABELS, WAITING_LIMIT_DAYS } from "@/constants/return-request";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -10,6 +10,8 @@ const SORT_LABELS = {
   "createdAt:asc": "Oldest first",
   "updatedAt:desc": "Recently updated",
   "customerName:asc": "Customer A to Z",
+  "itemName:asc": "Item A to Z",
+  "orderNumber:asc": "Order number",
   "status:asc": "Status",
 };
 
@@ -17,13 +19,23 @@ type OnChange = (changes: Record<string, string>, history?: "push" | "replace") 
 
 export function RequestFilters({ params, onChange }: { params: URLSearchParams; onChange: OnChange }) {
   const sort = `${params.get("sort") ?? "createdAt"}:${params.get("order") ?? "desc"}`;
+  const isWaitingOnly = params.has("waitingOverDays");
   return (
-    <div className="grid grid-cols-2 gap-3 p-4 md:grid-cols-[1fr_auto_auto]">
+    <div className="grid grid-cols-2 gap-2 px-4 py-3 lg:grid-cols-[1fr_auto_auto_auto]">
       <SearchBox
         value={params.get("search") ?? ""}
         // Replaces the address, so Back does not step through every pause in typing.
         onSearch={(search) => onChange({ search }, "replace")}
       />
+      <button
+        type="button"
+        aria-pressed={isWaitingOnly}
+        onClick={() => onChange({ waitingOverDays: isWaitingOnly ? "" : String(WAITING_LIMIT_DAYS) })}
+        className={`${CONTROL} col-span-2 flex cursor-pointer items-center justify-center gap-2 font-medium whitespace-nowrap aria-pressed:border-brand aria-pressed:bg-brand-tint aria-pressed:ring-1 aria-pressed:ring-brand lg:col-span-1`}
+      >
+        <RiTimeLine aria-hidden className="size-4.5" />
+        Waiting over {WAITING_LIMIT_DAYS} days
+      </button>
       <Select
         label="Reason"
         value={params.get("reason") ?? ""}
@@ -70,7 +82,7 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (term: string
   }
 
   return (
-    <label className="relative col-span-2 md:col-span-1">
+    <label className="relative col-span-2 lg:col-span-1">
       <span className="sr-only">Search</span>
       <RiSearchLine aria-hidden className="pointer-events-none absolute top-3.5 left-3.5 size-5 text-ink-soft" />
       <input
@@ -78,7 +90,7 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (term: string
         type="search"
         defaultValue={value}
         maxLength={200}
-        placeholder="Customer, order or reference"
+        placeholder="Customer, phone, item or order"
         className={`${CONTROL} pl-11`}
         onChange={(event) => searchSoon(event.target.value)}
       />

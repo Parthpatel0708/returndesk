@@ -2,12 +2,14 @@
 
 import { RiFileSearchLine, RiInboxLine } from "@remixicon/react";
 import { useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { useApi } from "@/hooks/use-api";
+import { rememberListAddress } from "@/hooks/use-list-address";
 import type { RequestPage } from "@/types/return-request";
+import { ActiveFilters, isFiltered, NO_FILTERS } from "./active-filters";
 import { Pagination } from "./pagination";
 import { RequestFilters } from "./request-filters";
 import { RequestTable, RequestTableSkeleton } from "./request-table";
@@ -33,14 +35,13 @@ export function RequestList() {
     if (history === "push") window.history.pushState(null, "", address);
     else window.history.replaceState(null, "", address);
   }, []);
-  const clearFilters = () => window.history.pushState(null, "", "/");
-  const isFiltered = ["search", "status", "reason"].some((name) => params.has(name));
+  useEffect(() => rememberListAddress(query ? `/?${query}` : "/"), [query]);
 
   return (
     <>
       <div className="bg-brand">
-        <div className="page pt-8 pb-14 sm:pt-10">
-          <h1 className="mb-5 text-[2rem] sm:text-[2.5rem]">Return requests</h1>
+        <div className="page flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2.5">
+          <h1 className="text-2xl">Return requests</h1>
           <StatusTabs
             current={params.get("status") ?? ""}
             counts={data?.statusCounts}
@@ -48,10 +49,10 @@ export function RequestList() {
           />
         </div>
       </div>
-      {/* Pulled up so the list sits over the edge of the yellow band. */}
-      <div className="page -mt-9 pb-10">
+      <div className="page py-4">
         <div className="rounded-2xl border border-line bg-sheet">
           <RequestFilters params={params} onChange={changeQuery} />
+          <ActiveFilters params={params} onChange={changeQuery} />
           {error && !isLoading && (
             <div className="px-4 pb-4">
               <ErrorMessage error={error}>
@@ -59,7 +60,7 @@ export function RequestList() {
                   Try again
                 </Button>
                 {query && (
-                  <Button variant="secondary" onClick={clearFilters}>
+                  <Button variant="secondary" onClick={() => window.history.pushState(null, "", "/")}>
                     Clear search and filters
                   </Button>
                 )}
@@ -74,8 +75,8 @@ export function RequestList() {
               ) : (
                 <EmptyList
                   isPastEnd={data.pagination.total > 0}
-                  isFiltered={isFiltered}
-                  onClear={clearFilters}
+                  isFiltered={isFiltered(params)}
+                  onClear={() => changeQuery(NO_FILTERS)}
                   onFirstPage={() => changeQuery({})}
                 />
               )}
@@ -115,7 +116,7 @@ function EmptyList({
         title="No requests match"
         action={<Button onClick={onClear}>Clear search and filters</Button>}
       >
-        Try a different spelling, or widen the status and reason.
+        Try a different spelling, or take off a filter.
       </EmptyState>
     );
   }
