@@ -51,6 +51,6 @@ export type StatusCounts = Record<Status, number>;
 export type RequestPage<Timestamp = string> = {
   data: ReturnRequest<Timestamp>[];
   pagination: Pagination;
-  /** Matches for the current search and reason in every status, whichever status is chosen. */
+  /** Matches for the current search, reason and waiting time in every status, whichever status is chosen. */
   statusCounts: StatusCounts;
 };

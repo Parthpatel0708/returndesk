@@ -13,6 +13,7 @@ import {
 import type {
   CreateRequestInput,
   ListQuery,
+  LiveQuery,
   TransitionInput,
   UpdateRequestInput,
 } from "@/server/validators/return-request.validator";
@@ -28,11 +29,11 @@ import type {
 // What an agent can do. Each function finds the request, has the rules checked, and saves.
 
 export async function listRequests(query: ListQuery): Promise<RequestPage<Date>> {
-  const { search, status, reason, page, pageSize } = query;
+  const { search, status, reason, waitingOverDays, page, pageSize } = query;
   const [rows, counts] = await Promise.all([
     repository.findRequests(getPool(), query),
     // Counted without the status filter, so each status tab can show what it would hold.
-    repository.countRequestsByStatus(getPool(), { search, reason }),
+    repository.countRequestsByStatus(getPool(), { search, reason, waitingOverDays }),
   ]);
 
   const statusCounts: StatusCounts = { open: 0, in_review: 0, approved: 0, rejected: 0, completed: 0 };
@@ -51,6 +52,12 @@ export async function listRequests(query: ListQuery): Promise<RequestPage<Date>>
 export async function getRequest(reference: string): Promise<RequestWithNotes<Date>> {
   const row = found(await repository.findRequestByReference(getPool(), parseReference(reference)));
   return withNotes(getPool(), row);
+}
+
+/** The request that would block a new one for this item, or null when the item is free. */
+export async function getLiveRequest({ orderNumber, itemSku }: LiveQuery): Promise<ReturnRequest<Date> | null> {
+  const row = await repository.findLiveRequest(getPool(), orderNumber, itemSku);
+  return row ? withoutId(row) : null;
 }
 
 export async function createRequest(input: CreateRequestInput): Promise<RequestWithNotes<Date>> {
@@ -83,13 +90,14 @@ export async function updateRequest(
 
 export async function transitionRequest(
   reference: string,
-  { to, resolution, refundAmount }: TransitionInput,
+  { to, resolution, refundAmount, note }: TransitionInput,
 ): Promise<RequestWithNotes<Date>> {
   return withTransaction(async (client) => {
     const current = found(await repository.lockRequestByReference(client, parseReference(reference)));
     assertTransition(current.status, to);
     assertResolution(to, resolution, refundAmount);
     const updated = await repository.updateRequestStatus(client, current.id, to, resolution, refundAmount);
+    if (note) await repository.insertNote(client, current.id, note);
     return withNotes(client, updated);
   });
 }
@@ -139,11 +147,11 @@ function isDuplicateLiveRequest(error: unknown) {
 
 async function duplicateError({ orderNumber, itemSku }: RequestDetails) {
   // The other request may have been closed since our write was refused, so it can be missing.
-  const existing = await repository.findLiveReference(getPool(), orderNumber, itemSku);
+  const existing = await repository.findLiveRequest(getPool(), orderNumber, itemSku);
   return new ApiError(
     409,
     "DUPLICATE_LIVE_REQUEST",
-    `${existing ?? "Another request"} is already live for item ${itemSku} on order ${orderNumber}. Close it out before raising another.`,
-    { existingReference: existing },
+    `${existing?.reference ?? "Another request"} is already live for item ${itemSku} on order ${orderNumber}. Close it out before raising another.`,
+    { existingReference: existing?.reference },
   );
 }

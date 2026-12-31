@@ -54,9 +54,16 @@ export const transitionSchema = z.strictObject({
     .max(99_999_999.99, "Refund amount is too large.")
     .nullable()
     .default(null),
+  // Saved with the change, for example to say why a request was rejected.
+  note: text("Note", 2000).optional(),
 });
 
 export const noteSchema = z.strictObject({ body: text("Note", 2000) });
+
+const wholeNumber = (label: string, min: number, max: number) => {
+  const message = `${label} must be a whole number from ${min} to ${max}.`;
+  return z.coerce.number(message).int(message).min(min, message).max(max, message);
+};
 
 export const listQuerySchema = z.strictObject({
   search: z
@@ -67,15 +74,22 @@ export const listQuerySchema = z.strictObject({
     .default(""),
   status: z.enum(STATUSES, `Status must be one of: ${STATUSES.join(", ")}.`).optional(),
   reason: z.enum(REASONS, `Reason must be one of: ${REASONS.join(", ")}.`).optional(),
+  waitingOverDays: wholeNumber("Waiting days", 0, 3650).optional(),
   sort: z
-    .enum(["createdAt", "updatedAt", "customerName", "status"], "Sort must be createdAt, updatedAt, customerName or status.")
+    .enum(
+      ["createdAt", "updatedAt", "customerName", "itemName", "orderNumber", "status"],
+      "Sort must be createdAt, updatedAt, customerName, itemName, orderNumber or status.",
+    )
     .default("createdAt"),
   order: z.enum(["asc", "desc"], "Order must be asc or desc.").default("desc"),
-  page: z.coerce.number("Page must be a number.").int().min(1).max(1_000_000).default(1),
-  pageSize: z.coerce.number("Page size must be a number.").int().min(1).max(100).default(10),
+  page: wholeNumber("Page", 1, 1_000_000).default(1),
+  pageSize: wholeNumber("Page size", 1, 100).default(10),
 });
+
+export const liveQuerySchema = detailsSchema.pick({ orderNumber: true, itemSku: true });
 
 export type CreateRequestInput = z.infer<typeof createRequestSchema>;
 export type UpdateRequestInput = z.infer<typeof updateRequestSchema>;
 export type TransitionInput = z.infer<typeof transitionSchema>;
+export type LiveQuery = z.infer<typeof liveQuerySchema>;
 export type ListQuery = z.infer<typeof listQuerySchema>;

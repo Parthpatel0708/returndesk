@@ -5,6 +5,9 @@ export const STATUSES = ["open", "in_review", "approved", "rejected", "completed
 export const REASONS = ["damaged", "wrong_item", "size_issue", "not_as_described", "changed_mind"] as const;
 export const RESOLUTIONS = ["refund", "replacement", "store_credit"] as const;
 
+/** An unfinished request that has waited longer than this is marked in the list. */
+export const WAITING_LIMIT_DAYS = 7;
+
 export type Status = (typeof STATUSES)[number];
 export type Reason = (typeof REASONS)[number];
 export type Resolution = (typeof RESOLUTIONS)[number];

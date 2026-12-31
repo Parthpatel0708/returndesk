@@ -36,10 +36,12 @@ const SORT_COLUMNS: Record<ListQuery["sort"], string> = {
   createdAt: "created_at",
   updatedAt: "updated_at",
   customerName: "lower(customer_name)",
+  itemName: "lower(item_name)",
+  orderNumber: "order_number",
   status: "status",
 };
 
-type ListFilters = Pick<ListQuery, "search" | "status" | "reason">;
+type ListFilters = Pick<ListQuery, "search" | "status" | "reason" | "waitingOverDays">;
 
 export async function findRequests(db: Database, query: ListQuery): Promise<RequestRow[]> {
   const { where, values } = buildWhere(query);
@@ -96,18 +98,18 @@ export async function lockRequestByReference(
   return rows[0];
 }
 
-export async function findLiveReference(
+export async function findLiveRequest(
   db: Database,
   orderNumber: string,
   itemSku: string,
-): Promise<string | undefined> {
-  const { rows } = await db.query<{ reference: string }>(
-    `SELECT reference FROM return_requests
+): Promise<RequestRow | undefined> {
+  const { rows } = await db.query<RequestRow>(
+    `SELECT ${REQUEST_COLUMNS} FROM return_requests
      WHERE order_number = $1 AND item_sku = $2
        AND status NOT IN ('rejected', 'completed') AND removed_at IS NULL`,
     [orderNumber, itemSku],
   );
-  return rows[0]?.reference;
+  return rows[0];
 }
 
 export async function insertRequest(db: Database, details: RequestDetails): Promise<RequestRow> {
@@ -179,16 +181,22 @@ export async function insertNote(db: Database, requestId: number, body: string):
 }
 
 /** Builds the condition shared by the page of rows and the counts, so the two always agree. */
-function buildWhere({ search, status, reason }: ListFilters) {
+function buildWhere({ search, status, reason, waitingOverDays }: ListFilters) {
   const conditions = ["removed_at IS NULL"];
   const values: unknown[] = [];
 
   if (search) {
     values.push(`%${escapeLike(search)}%`);
     const term = `$${values.length}`;
-    conditions.push(
-      `(reference ILIKE ${term} OR order_number ILIKE ${term} OR customer_name ILIKE ${term} OR customer_email ILIKE ${term})`,
+    const matches = ["reference", "order_number", "customer_name", "customer_email", "item_name"].map(
+      (column) => `${column} ILIKE ${term}`,
     );
+    // Only something typed like a phone number is compared with the digits of one.
+    if (/^\+?[\d\s()-]+$/.test(search) && /\d/.test(search)) {
+      values.push(`%${search.replace(/\D/g, "")}%`);
+      matches.push(`regexp_replace(customer_phone, '\\D', '', 'g') LIKE $${values.length}`);
+    }
+    conditions.push(`(${matches.join(" OR ")})`);
   }
   if (status) {
     values.push(status);
@@ -197,6 +205,12 @@ function buildWhere({ search, status, reason }: ListFilters) {
   if (reason) {
     values.push(reason);
     conditions.push(`reason = $${values.length}`);
+  }
+  if (waitingOverDays !== undefined) {
+    values.push(waitingOverDays);
+    conditions.push(
+      `status NOT IN ('rejected', 'completed') AND created_at < now() - make_interval(days => $${values.length})`,
+    );
   }
   return { where: conditions.join(" AND "), values };
 }

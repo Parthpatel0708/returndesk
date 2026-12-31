@@ -3,6 +3,7 @@ import * as unknownRoute from "@/app/api/[[...path]]/route";
 import * as notesRoute from "@/app/api/requests/[reference]/notes/route";
 import * as requestRoute from "@/app/api/requests/[reference]/route";
 import * as transitionsRoute from "@/app/api/requests/[reference]/transitions/route";
+import * as liveRoute from "@/app/api/requests/live/route";
 import * as listRoute from "@/app/api/requests/route";
 import { getPool } from "@/server/db";
 
@@ -29,6 +30,8 @@ const at = (reference: string) => ({ params: Promise.resolve({ reference }) });
 
 const create = (changes = {}) => listRoute.POST(send("POST", { ...valid, ...changes }), undefined);
 const list = (query = "") => listRoute.GET(send("GET", undefined, `/api/requests${query}`), undefined);
+const findLive = (query: string) =>
+  liveRoute.GET(send("GET", undefined, `/api/requests/live?${query}`), undefined);
 const get = (reference: string) => requestRoute.GET(send("GET"), at(reference));
 const edit = (reference: string, body: unknown) => requestRoute.PATCH(send("PATCH", body), at(reference));
 const remove = (reference: string) => requestRoute.DELETE(send("DELETE"), at(reference));
@@ -281,6 +284,20 @@ describe("finding a request", () => {
     expect(await orders(`?search=${reference.toLowerCase()}`)).toEqual(["ORD-12"]);
   });
 
+  it("finds by item name, and by phone number however it is spaced", async () => {
+    const phone = await createIn("open", { itemSku: "P", itemName: "Desk lamp", customerPhone: "+91 98221 73350" });
+    await createIn("open", { itemSku: "Q" });
+    for (const term of ["desk", "9822173350", "98221 73350", "%2B91 98221-73350"]) {
+      const { data } = await (await list(`?search=${term}`)).json();
+      expect(data.map((row: { reference: string }) => row.reference)).toEqual([phone]);
+    }
+  });
+
+  it("says what is wrong with a page of 0", async () => {
+    const { message } = await expectError(await list("?page=0"), 400, "INVALID_QUERY");
+    expect(message).toContain("Page must be a whole number from 1 to 1000000.");
+  });
+
   it("covers every row exactly once across pages, even when the sort value ties", async () => {
     const pages = await Promise.all([1, 2, 3].map((page) => orders(`?sort=status&pageSize=5&page=${page}`)));
     expect(new Set(pages.flat()).size).toBe(12);
@@ -305,7 +322,47 @@ describe("finding a request", () => {
   );
 });
 
+describe("finding requests that have waited", () => {
+  it("lists only unfinished requests older than the given number of days", async () => {
+    const waiting = await createIn("in_review", { itemSku: "A" });
+    const closed = await createIn("rejected", { itemSku: "B" });
+    await createIn("open", { itemSku: "C" });
+    await getPool().query(
+      "UPDATE return_requests SET created_at = now() - interval '8 days' WHERE reference = ANY($1)",
+      [[waiting, closed]],
+    );
+    const { data, pagination } = await (await list("?waitingOverDays=7")).json();
+    expect(data.map((row: { reference: string }) => row.reference)).toEqual([waiting]);
+    expect(pagination.total).toBe(1);
+  });
+});
+
+describe("checking for a live request before saving", () => {
+  it("finds it whatever the case, and stops finding it once it is closed", async () => {
+    const reference = await createIn("in_review");
+    expect((await (await findLive("orderNumber=ord-1&itemSku=shoe-7")).json()).data.reference).toBe(reference);
+    await move(reference, { to: "rejected" });
+    expect((await (await findLive("orderNumber=ord-1&itemSku=shoe-7")).json()).data).toBeNull();
+  });
+
+  it("needs both the order and the item", async () => {
+    await expectError(await findLive("orderNumber=ORD-1"), 400, "INVALID_QUERY");
+  });
+});
+
 describe("notes", () => {
+  it("saves a note given with a status change", async () => {
+    const reference = await createIn("in_review");
+    const { data } = await (await move(reference, { to: "rejected", note: "Rejected: worn" })).json();
+    expect(data.notes.map((entry: { body: string }) => entry.body)).toEqual(["Rejected: worn"]);
+  });
+
+  it("does not save the note when the status change is refused", async () => {
+    const reference = await createIn("open");
+    await expectError(await move(reference, { to: "rejected", note: "No" }), 409, "ILLEGAL_TRANSITION");
+    expect((await (await get(reference)).json()).data.notes).toEqual([]);
+  });
+
   it("lists notes in the order they were written", async () => {
     const reference = await createIn("open");
     for (const body of ["first", "second", "third"]) await note(reference, { body });
