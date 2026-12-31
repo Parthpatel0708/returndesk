@@ -3,6 +3,7 @@ import type { Reason, Resolution, Status } from "@/constants/return-request";
 export type RequestDetails = {
   customerName: string;
   customerEmail: string;
+  /** Null only on requests raised before a phone number was required. */
   customerPhone: string | null;
   orderNumber: string;
   itemSku: string;

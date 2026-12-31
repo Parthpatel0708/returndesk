@@ -7,10 +7,10 @@ const RESOLUTIONS = ["refund", "replacement", "store_credit"];
 
 const CUSTOMERS = [
   ["Aarav Mehta", "+91 98200 11021"],
-  ["Diya Krishnan", null],
+  ["Diya Krishnan", "+91 99000 45218"],
   ["Kabir Singh Gill", "+91 98110 44736"],
   ["Meera Nair", "+91 94470 20918"],
-  ["Rohan Deshpande", null],
+  ["Rohan Deshpande", "+91 98900 31276"],
   ["Sara Fernandes", "+91 98221 73350"],
   ["Imran Qureshi", "+91 97020 65514"],
   ["Ananya Bose", "+91 98300 90127"],

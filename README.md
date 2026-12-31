@@ -91,7 +91,7 @@ A transition can carry a `note`, which is saved in the same transaction as the c
 
 ```bash
 curl -X POST localhost:3000/api/requests -H 'Content-Type: application/json' -d '{
-  "customerName": "Asha Rao", "customerEmail": "asha@example.com", "customerPhone": null,
+  "customerName": "Asha Rao", "customerEmail": "asha@example.com", "customerPhone": "+91 98765 43210",
   "orderNumber": "ORD-1", "itemSku": "SHO-RUN-08", "itemName": "Running shoes",
   "quantity": 1, "reason": "size_issue"
 }'
@@ -161,7 +161,7 @@ Answers with content put it under `data`, and the list adds `pagination` and `st
 - Rule 3 also applies when an edit changes the order number or SKU.
 - A request counts as waiting from the day it was raised until it is Rejected or Completed. The list marks it after 7 days. The brief gives no limit, so this is one constant, `WAITING_LIMIT_DAYS`.
 - The interface asks for a reason when rejecting. The API accepts a rejection without one, because the brief does not require it.
-- Email is required and phone is optional.
+- Email and phone are both required, so an agent always has two ways to reach the customer. The API enforces this. The column still allows an empty phone, for requests raised before the rule was added.
 - Refunds are in Indian rupees, with at most two decimal places. There is no upper check against the item's price, because the app does not know it.
 - A removed request answers 404, the same as one that never existed.
 - Adding a note does not change "Last changed", which covers the details and the status.

@@ -13,6 +13,7 @@ import { getPool } from "@/server/db";
 const valid = {
   customerName: "Asha Rao",
   customerEmail: "asha@example.com",
+  customerPhone: "+91 98765 43210",
   orderNumber: "ORD-1",
   itemSku: "SHOE-7",
   itemName: "Running shoe",
@@ -86,6 +87,11 @@ describe("raising a request", () => {
       "VALIDATION_FAILED",
     );
     expect(Object.keys(error.details.fields).sort()).toEqual(["customerEmail", "itemName", "quantity", "reason"]);
+  });
+
+  it.each([undefined, null, "", "12ab"])("refuses a request with the phone number %j", async (customerPhone) => {
+    const { details } = await expectError(await create({ customerPhone }), 422, "VALIDATION_FAILED");
+    expect(Object.keys(details.fields)).toEqual(["customerPhone"]);
   });
 
   it("refuses a reference typed in by the caller", async () => {

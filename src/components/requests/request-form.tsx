@@ -69,7 +69,6 @@ export function RequestForm({
     try {
       await onSubmit({
         ...values,
-        customerPhone: values.customerPhone || null,
         quantity: Number(values.quantity),
       });
     } catch (refusal) {
@@ -123,7 +122,7 @@ export function RequestForm({
         <Field label="Email" errors={errors.customerEmail}>
           {(props) => <input {...props} name="customerEmail" type="email" defaultValue={initial?.customerEmail} />}
         </Field>
-        <Field label="Phone (optional)" errors={errors.customerPhone}>
+        <Field label="Phone" errors={errors.customerPhone}>
           {(props) => <input {...props} name="customerPhone" type="tel" defaultValue={initial?.customerPhone ?? ""} />}
         </Field>
       </fieldset>

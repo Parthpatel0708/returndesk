@@ -18,11 +18,7 @@ const text = (label: string, max: number) =>
 const detailsSchema = z.strictObject({
   customerName: text("Customer name", 120),
   customerEmail: text("Email", 254).toLowerCase().pipe(z.email("Enter a valid email address.")),
-  customerPhone: z
-    .string("Phone must be text.")
-    .trim()
-    .regex(/^\+?[\d\s()-]{7,20}$/, "Enter a valid phone number.")
-    .nullable(),
+  customerPhone: text("Phone", 20).pipe(z.string().regex(/^\+?[\d\s()-]{7,20}$/, "Enter a valid phone number.")),
   orderNumber: text("Order number", 40).toUpperCase(),
   itemSku: text("Item SKU", 60).toUpperCase(),
   itemName: text("Item name", 200),
@@ -34,9 +30,7 @@ const detailsSchema = z.strictObject({
   reason: z.enum(REASONS, `Choose a reason. The accepted values are ${REASONS.join(", ")}.`),
 });
 
-export const createRequestSchema = detailsSchema.extend({
-  customerPhone: detailsSchema.shape.customerPhone.default(null),
-});
+export const createRequestSchema = detailsSchema;
 
 export const updateRequestSchema = detailsSchema
   .partial()
