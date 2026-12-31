@@ -171,4 +171,4 @@ Next I would add login with a named author on notes, and then a status history t
 
 ## Time spent
 
-To be filled in before submission.
+About 10 hours.
