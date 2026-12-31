@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ButtonLink } from "@/components/ui/button";
+import { useListAddress } from "@/hooks/use-list-address";
 import { apiFetch } from "@/lib/api-client";
 import type { RequestWithNotes } from "@/types/return-request";
 import { RequestForm } from "./request-form";
 
 export function NewRequest() {
   const router = useRouter();
+  const listAddress = useListAddress();
 
   async function create(details: Record<string, unknown>) {
     const { data } = await apiFetch<{ data: RequestWithNotes }>("/api/requests", { method: "POST", body: details });
@@ -23,11 +24,7 @@ export function NewRequest() {
       <RequestForm
         submitLabel="Raise request"
         onSubmit={create}
-        cancel={
-          <ButtonLink variant="secondary" href="/">
-            Cancel
-          </ButtonLink>
-        }
+        onCancel={() => router.push(listAddress)}
       />
     </div>
   );

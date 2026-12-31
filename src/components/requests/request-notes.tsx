@@ -6,8 +6,18 @@ import type { RequestError } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 import type { Note } from "@/types/return-request";
 
-export function RequestNotes({ notes, onAdd }: { notes: Note[]; onAdd: (body: string) => Promise<void> }) {
-  const [body, setBody] = useState("");
+export function RequestNotes({
+  notes,
+  draft,
+  onDraftChange,
+  onAdd,
+}: {
+  notes: Note[];
+  /** Held by the page, so a half-written note is still there after editing the details. */
+  draft: string;
+  onDraftChange: (draft: string) => void;
+  onAdd: (body: string) => Promise<void>;
+}) {
   const [error, setError] = useState<RequestError | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -16,8 +26,8 @@ export function RequestNotes({ notes, onAdd }: { notes: Note[]; onAdd: (body: st
     setIsSaving(true);
     setError(null);
     try {
-      await onAdd(body);
-      setBody("");
+      await onAdd(draft);
+      onDraftChange("");
     } catch (refusal) {
       setError(refusal as RequestError);
     } finally {
@@ -45,7 +55,7 @@ export function RequestNotes({ notes, onAdd }: { notes: Note[]; onAdd: (body: st
       )}
       <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-3 border-t border-line pt-5">
         <Field label="Add a note" hint="Notes cannot be changed once added." errors={error?.details.fields?.body}>
-          {(props) => <textarea {...props} rows={3} value={body} onChange={(event) => setBody(event.target.value)} />}
+          {(props) => <textarea {...props} rows={3} value={draft} onChange={(event) => onDraftChange(event.target.value)} />}
         </Field>
         {error && !error.details.fields && <ErrorMessage error={error} />}
         <Button type="submit" variant="secondary" disabled={isSaving}>

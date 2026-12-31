@@ -3,16 +3,20 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorMessage } from "@/components/ui/error-message";
-import type { Status } from "@/constants/return-request";
+import { RESOLUTION_LABELS, type Status } from "@/constants/return-request";
 import type { RequestError } from "@/lib/api-client";
-import type { AllowedActions } from "@/types/return-request";
+import { formatMoney } from "@/lib/format";
+import type { RequestWithNotes, ReturnRequest } from "@/types/return-request";
 import { ApproveForm } from "./approve-form";
+import { Confirm } from "./confirm";
+import { RejectForm } from "./reject-form";
 
-export type Transition = { to: Status; resolution?: string; refundAmount?: number };
+export type Transition = { to: Status; resolution?: string; refundAmount?: number; note?: string };
+type DialogName = "approve" | "reject" | "complete" | "remove";
 
-/** Offers only what the server listed in `allowed`. */
+/** Offers only what the server listed in `allowedActions`. */
 export function RequestActions({
-  allowed,
+  request,
   isBusy,
   error,
   onClearError,
@@ -20,7 +24,7 @@ export function RequestActions({
   onEdit,
   onRemove,
 }: {
-  allowed: AllowedActions;
+  request: RequestWithNotes;
   isBusy: boolean;
   error: RequestError | null;
   onClearError: () => void;
@@ -28,10 +32,10 @@ export function RequestActions({
   onEdit: () => void;
   onRemove: () => void;
 }) {
-  const [dialog, setDialog] = useState<"approve" | "reject" | "remove" | null>(null);
-  const { transitions, edit, remove } = allowed;
+  const [dialog, setDialog] = useState<DialogName | null>(null);
+  const { transitions, edit, remove } = request.allowedActions;
 
-  function open(next: "approve" | "reject" | "remove") {
+  function open(next: DialogName) {
     onClearError();
     setDialog(next);
   }
@@ -61,7 +65,7 @@ export function RequestActions({
           </Button>
         )}
         {transitions.includes("completed") && (
-          <Button disabled={isBusy} onClick={() => onTransition({ to: "completed" })}>
+          <Button disabled={isBusy} onClick={() => open("complete")}>
             <RiCheckLine aria-hidden className="size-4.5" />
             Mark as completed
           </Button>
@@ -97,11 +101,18 @@ export function RequestActions({
           description="This is final. Its details can no longer be edited, but you can still add notes."
           onClose={close}
         >
+          <RejectForm isBusy={isBusy} error={error} onReject={onTransition} onCancel={close} />
+        </Dialog>
+      )}
+      {dialog === "complete" && (
+        <Dialog title="Mark this request as completed?" description={describeCompletion(request)} onClose={close}>
           <Confirm
-            label="Reject request"
+            label="Yes, mark as completed"
+            cancelLabel="Not yet"
+            variant="primary"
             isBusy={isBusy}
             error={error}
-            onConfirm={() => onTransition({ to: "rejected" })}
+            onConfirm={() => onTransition({ to: "completed" })}
             onCancel={close}
           />
         </Dialog>
@@ -125,30 +136,10 @@ export function RequestActions({
   );
 }
 
-function Confirm({
-  label,
-  isBusy,
-  error,
-  onConfirm,
-  onCancel,
-}: {
-  label: string;
-  isBusy: boolean;
-  error: RequestError | null;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  return (
-    <div className="space-y-5">
-      {error && <ErrorMessage error={error} />}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" disabled={isBusy} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button variant="danger" disabled={isBusy} onClick={onConfirm}>
-          {label}
-        </Button>
-      </div>
-    </div>
-  );
+function describeCompletion({ customerName, resolution, refundAmount }: ReturnRequest) {
+  const owed =
+    refundAmount !== null
+      ? `the refund of ${formatMoney(refundAmount)} has been paid`
+      : `the ${resolution ? RESOLUTION_LABELS[resolution].toLowerCase() : "resolution"} has been sent`;
+  return `Check that ${owed} to ${customerName}. This is final.`;
 }

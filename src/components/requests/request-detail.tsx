@@ -10,20 +10,24 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { Skeleton } from "@/components/ui/skeleton";
 import { REASON_LABELS, RESOLUTION_LABELS, STATUS_LABELS } from "@/constants/return-request";
 import { useApi } from "@/hooks/use-api";
+import { useListAddress } from "@/hooks/use-list-address";
 import { apiFetch, requestPath, RequestError } from "@/lib/api-client";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import type { Note, RequestWithNotes } from "@/types/return-request";
 import { Avatar } from "./avatar";
 import { LifecycleTrack } from "./lifecycle-track";
+import { NextStep } from "./next-step";
 import { RequestActions, type Transition } from "./request-actions";
 import { RequestForm } from "./request-form";
 import { RequestNotes } from "./request-notes";
 import { StatusBadge } from "./status-badge";
+import { WaitingTime } from "./waiting-time";
 
 type RequestResponse = { data: RequestWithNotes };
 
 export function RequestDetail({ reference }: { reference: string }) {
   const router = useRouter();
+  const listAddress = useListAddress();
   const {
     data,
     error: loadError,
@@ -34,6 +38,7 @@ export function RequestDetail({ reference }: { reference: string }) {
   const [actionError, setActionError] = useState<RequestError | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
 
   if (loadError && !isLoading) {
     return (
@@ -44,7 +49,7 @@ export function RequestDetail({ reference }: { reference: string }) {
               Try again
             </Button>
           )}
-          <ButtonLink variant="secondary" href="/">
+          <ButtonLink variant="secondary" href={listAddress}>
             See all requests
           </ButtonLink>
         </ErrorMessage>
@@ -53,6 +58,7 @@ export function RequestDetail({ reference }: { reference: string }) {
   }
   if (!data) return <RequestDetailSkeleton />;
   const request = data.data;
+  const isClosed = request.status === "rejected" || request.status === "completed";
 
   async function act(action: () => Promise<void>) {
     setIsBusy(true);
@@ -81,7 +87,7 @@ export function RequestDetail({ reference }: { reference: string }) {
     act(async () => {
       await apiFetch<void>(requestPath(reference), { method: "DELETE" });
       toast.success(`${request.reference} taken off the desk`);
-      router.push("/");
+      router.push(listAddress);
     });
 
   async function saveDetails(details: Record<string, unknown>) {
@@ -106,17 +112,10 @@ export function RequestDetail({ reference }: { reference: string }) {
           initial={request}
           submitLabel="Save changes"
           onSubmit={saveDetails}
-          cancel={
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setIsEditing(false);
-                reload();
-              }}
-            >
-              Cancel
-            </Button>
-          }
+          onCancel={() => {
+            setIsEditing(false);
+            reload();
+          }}
         />
       </div>
     );
@@ -125,7 +124,7 @@ export function RequestDetail({ reference }: { reference: string }) {
   return (
     <div className="page space-y-5 py-7">
       <Link
-        href="/"
+        href={listAddress}
         className="inline-flex min-h-8 items-center gap-1.5 rounded font-medium text-ink-soft hover:text-ink"
       >
         <RiArrowLeftLine aria-hidden className="size-4.5" />
@@ -138,12 +137,19 @@ export function RequestDetail({ reference }: { reference: string }) {
               <h1 className="text-4xl tabular-nums">{request.reference}</h1>
               <StatusBadge status={request.status} />
             </div>
-            <p className="mt-1 text-ink-soft">Raised {formatDateTime(request.createdAt)}</p>
+            <p className="mt-1 flex flex-wrap gap-x-4 text-ink-soft">
+              Raised {formatDateTime(request.createdAt)}
+              {!isClosed && (
+                <span>
+                  Waiting: <WaitingTime request={request} />
+                </span>
+              )}
+            </p>
           </div>
           {/* The key closes an open dialog once the status has changed. */}
           <RequestActions
             key={request.status}
-            allowed={request.allowedActions}
+            request={request}
             isBusy={isBusy}
             error={actionError}
             onClearError={() => setActionError(null)}
@@ -176,24 +182,32 @@ export function RequestDetail({ reference }: { reference: string }) {
               <Detail label="Last changed">{formatDateTime(request.updatedAt)}</Detail>
             </dl>
           </section>
-          <RequestNotes notes={request.notes} onAdd={addNote} />
+          <RequestNotes
+            notes={request.notes}
+            draft={noteDraft}
+            onDraftChange={setNoteDraft}
+            onAdd={addNote}
+          />
         </div>
-        <section className="rounded-2xl border border-line bg-sheet p-5 max-lg:order-first sm:p-6">
-          <div className="flex items-center gap-3">
-            <Avatar name={request.customerName} />
-            <h2 className="text-xl wrap-anywhere">{request.customerName}</h2>
-          </div>
-          <ul className="mt-3">
-            <ContactLink icon={RiMailLine} href={`mailto:${request.customerEmail}`}>
-              {request.customerEmail}
-            </ContactLink>
-            {request.customerPhone && (
-              <ContactLink icon={RiPhoneLine} href={`tel:${request.customerPhone}`}>
-                {request.customerPhone}
+        <div className="space-y-5 max-lg:order-first">
+          <NextStep request={request} />
+          <section className="rounded-2xl border border-line bg-sheet p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <Avatar name={request.customerName} />
+              <h2 className="text-xl wrap-anywhere">{request.customerName}</h2>
+            </div>
+            <ul className="mt-3">
+              <ContactLink icon={RiMailLine} href={`mailto:${request.customerEmail}`}>
+                {request.customerEmail}
               </ContactLink>
-            )}
-          </ul>
-        </section>
+              {request.customerPhone && (
+                <ContactLink icon={RiPhoneLine} href={`tel:${request.customerPhone}`}>
+                  {request.customerPhone}
+                </ContactLink>
+              )}
+            </ul>
+          </section>
+        </div>
       </div>
     </div>
   );
