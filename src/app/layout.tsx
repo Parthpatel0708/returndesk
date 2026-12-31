@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import Link from "next/link";
 import { Toaster } from "sonner";
+import { SiteNav } from "@/components/site-nav";
 import { ButtonLink } from "@/components/ui/button";
 import "./globals.css";
 
@@ -18,7 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${outfit.variable} antialiased`}>
       <body className="min-h-dvh font-sans">
         <header className="bg-sheet">
-          <div className="page flex min-h-16 items-center justify-between gap-4 py-2.5">
+          <div className="page flex min-h-16 flex-wrap items-center justify-between gap-x-2 gap-y-2 py-2.5">
             <Link
               href="/"
               className="flex items-center gap-2.5 rounded-lg text-xl font-semibold tracking-tight"
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </span>
               ReturnDesk
             </Link>
+            <SiteNav />
             <ButtonLink href="/requests/new" variant="ink">
               <RiAddLine aria-hidden className="size-4.5" />
               Raise a request

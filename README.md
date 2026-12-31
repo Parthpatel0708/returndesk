@@ -82,6 +82,7 @@ A call goes route, service, repository. The service asks the rules before it sav
 | `DELETE /api/requests/:reference` | Takes it off the desk | 204 |
 | `POST /api/requests/:reference/transitions` | Moves it to another status | 200 |
 | `POST /api/requests/:reference/notes` | Adds a note | 201 |
+| `GET /api/dashboard` | The figures on the dashboard | 200 |
 
 The list takes `search` (customer name, email or phone, item name, order or reference), `status`, `reason`, `waitingOverDays` (unfinished requests raised longer ago than that), `sort` (`createdAt`, `updatedAt`, `customerName`, `itemName`, `orderNumber`, `status`), `order` (`asc`, `desc`), `page` and `pageSize` (up to 100). They all combine.
 
@@ -147,6 +148,8 @@ Answers with content put it under `data`, and the list adds `pagination` and `st
 **Page numbers use `LIMIT` and `OFFSET`.** Agents need a total and a page number. Offsets slow down on very deep pages, where paging by the last row seen would be better. A trigram index serves the "contains" search, and the id breaks ties so no row appears on two pages.
 
 **The list keeps its state in the address.** Refresh, Back and sharing a filtered list all work. Search waits 300 ms after the last key. The browser tab also remembers the last list address, so "All requests" on a request leads back to the same place.
+
+**The dashboard is an extra.** The brief does not ask for it. It shows an agent what has waited too long and which refunds are still to pay. The figures are added up in SQL, not in the browser, and the charts are plain SVG and CSS, so no chart library is needed.
 
 **Three small interface libraries.** Radix Dialog and Radix Select handle focus and the keyboard, which are easy to get wrong by hand. The dropdowns are not native ones, because phones replace those with their own popup. Remix Icon supplies the icons and Sonner the short confirmation messages. The rest of the interface is React and Tailwind.
 
