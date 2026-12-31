@@ -76,15 +76,18 @@ A call goes route, service, repository. The service asks the rules before it sav
 | --- | --- | --- |
 | `GET /api/requests` | Lists requests | 200 |
 | `POST /api/requests` | Raises a request | 201 |
+| `GET /api/requests/live?orderNumber=&itemSku=` | The live request for an item, or `null` | 200 |
 | `GET /api/requests/:reference` | One request, its notes and its `allowedActions` | 200 |
 | `PATCH /api/requests/:reference` | Corrects customer or item details | 200 |
 | `DELETE /api/requests/:reference` | Takes it off the desk | 204 |
 | `POST /api/requests/:reference/transitions` | Moves it to another status | 200 |
 | `POST /api/requests/:reference/notes` | Adds a note | 201 |
 
-The list takes `search`, `status`, `reason`, `sort` (`createdAt`, `updatedAt`, `customerName`, `status`), `order` (`asc`, `desc`), `page` and `pageSize` (up to 100). They all combine.
+The list takes `search` (customer name, email or phone, item name, order or reference), `status`, `reason`, `waitingOverDays` (unfinished requests raised longer ago than that), `sort` (`createdAt`, `updatedAt`, `customerName`, `itemName`, `orderNumber`, `status`), `order` (`asc`, `desc`), `page` and `pageSize` (up to 100). They all combine.
 
 Values are `open`, `in_review`, `approved`, `rejected`, `completed` for status; `damaged`, `wrong_item`, `size_issue`, `not_as_described`, `changed_mind` for reason; and `refund`, `replacement`, `store_credit` for resolution.
+
+A transition can carry a `note`, which is saved in the same transaction as the change. The interface uses it for the reason when rejecting.
 
 ```bash
 curl -X POST localhost:3000/api/requests -H 'Content-Type: application/json' -d '{
@@ -98,7 +101,7 @@ curl -X POST localhost:3000/api/requests/RET-1002/transitions -H 'Content-Type: 
   -d '{ "to": "approved", "resolution": "refund", "refundAmount": 499.50 }'
 ```
 
-Answers with content put it under `data`, and the list adds `pagination` and `statusCounts`, the number of matches in each status for the current search and reason. Every refusal has one shape:
+Answers with content put it under `data`, and the list adds `pagination` and `statusCounts`, the number of matches in each status for the current search, reason and waiting time. Every refusal has one shape:
 
 ```json
 {
@@ -125,6 +128,8 @@ Answers with content put it under `data`, and the list adds `pagination` and `st
 
 **Rule 3 is an index, not a lookup.** Looking for an existing request and then inserting leaves a gap in which a second agent can do the same. The index has no gap. The service turns its refusal into a 409 that names the live request.
 
+**The form warns about a duplicate early, but does not decide.** Once the order and SKU are typed it asks `/api/requests/live`. The answer can be out of date a moment later, so saving still relies on the index.
+
 **Rows are locked while a rule is checked.** Status changes, edits and removals read the row with `SELECT ... FOR UPDATE` in a transaction. If two agents decide the same request at once, the second waits and is then refused, because the request has already moved.
 
 **Transitions are their own endpoint.** Approving carries extra data and has its own rules, so it is not an ordinary field edit. `PATCH` refuses `status` instead of ignoring it.
@@ -141,7 +146,7 @@ Answers with content put it under `data`, and the list adds `pagination` and `st
 
 **Page numbers use `LIMIT` and `OFFSET`.** Agents need a total and a page number. Offsets slow down on very deep pages, where paging by the last row seen would be better. A trigram index serves the "contains" search, and the id breaks ties so no row appears on two pages.
 
-**The list keeps its state in the address.** Refresh, Back and sharing a filtered list all work. Search waits 300 ms after the last key.
+**The list keeps its state in the address.** Refresh, Back and sharing a filtered list all work. Search waits 300 ms after the last key. The browser tab also remembers the last list address, so "All requests" on a request leads back to the same place.
 
 **Three small interface libraries.** Radix Dialog handles focus and the Escape key, which are easy to get wrong by hand. Remix Icon supplies the icons and Sonner the short confirmation messages. The rest of the interface is React and Tailwind.
 
@@ -154,6 +159,8 @@ Answers with content put it under `data`, and the list adds `pagination` and `st
 - Rule 3 applies to the order and item, whatever customer details are typed, because an order belongs to one customer.
 - An Open request that was removed no longer counts as live, so the item can be raised again.
 - Rule 3 also applies when an edit changes the order number or SKU.
+- A request counts as waiting from the day it was raised until it is Rejected or Completed. The list marks it after 7 days. The brief gives no limit, so this is one constant, `WAITING_LIMIT_DAYS`.
+- The interface asks for a reason when rejecting. The API accepts a rejection without one, because the brief does not require it.
 - Email is required and phone is optional.
 - Refunds are in Indian rupees, with at most two decimal places. There is no upper check against the item's price, because the app does not know it.
 - A removed request answers 404, the same as one that never existed.
