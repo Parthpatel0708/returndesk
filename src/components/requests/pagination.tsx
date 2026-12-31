@@ -15,7 +15,7 @@ export function Pagination({
   return (
     <nav
       aria-label="Pages"
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2 tabular-nums"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 xl:px-6 tabular-nums"
     >
       <p role="status" className="text-ink-soft">
         {first} to {last} of {total}

@@ -53,7 +53,7 @@
 /* The width and side margins every page shares. */
 @utility page {
   margin-inline: auto;
-  max-width: 72rem;
+  max-width: 80rem;
   padding-inline: 1.25rem;
 }
 

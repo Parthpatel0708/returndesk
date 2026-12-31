@@ -23,7 +23,7 @@ export function ActiveFilters({
 }) {
   if (!isFiltered(params)) return null;
   return (
-    <div role="group" aria-label="Filters in use" className="flex flex-wrap items-center gap-2 px-4 pb-3">
+    <div role="group" aria-label="Filters in use" className="flex flex-wrap items-center gap-2 px-4 pb-4 xl:px-6">
       {FILTERS.filter(({ name }) => params.has(name)).map(({ name, describe }) => {
         const text = describe(params.get(name) ?? "");
         return (

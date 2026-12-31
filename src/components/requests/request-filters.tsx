@@ -21,7 +21,7 @@ export function RequestFilters({ params, onChange }: { params: URLSearchParams; 
   const sort = `${params.get("sort") ?? "createdAt"}:${params.get("order") ?? "desc"}`;
   const isWaitingOnly = params.has("waitingOverDays");
   return (
-    <div className="grid grid-cols-2 gap-2 px-4 py-3 lg:grid-cols-[1fr_auto_auto_auto]">
+    <div className="grid grid-cols-2 gap-2 px-4 py-4 xl:gap-3 xl:px-6 lg:grid-cols-[1fr_auto_auto_auto]">
       <SearchBox
         value={params.get("search") ?? ""}
         // Replaces the address, so Back does not step through every pause in typing.
